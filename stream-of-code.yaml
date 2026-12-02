@@ -1,0 +1,30 @@
+# Docker Compose for Stream-of-code test
+# Connects:
+# - CodeStreamGenerator
+# - CodeStreamConsumer
+# - QualitasCorpus Volume
+#
+# DELAY (seconds between files) can be set from the shell: DELAY=1 docker compose -f stream-of-code.yaml up
+
+services:
+  cs-generator:
+    image: csgenerator
+    build: ./Containers/CodeStreamGenerator
+    command: "TEST"
+    volumes:
+      - qc-volume:/QualitasCorpus
+    environment:
+      DELAY: ${DELAY:-0}
+      TARGET: "cs-consumer:3000"
+    depends_on:
+      - cs-consumer
+  cs-consumer:
+    image: csconsumer
+    build: ./Containers/CodeStreamConsumer
+    volumes:
+      - ./Containers/CodeStreamConsumer/src:/app/src
+    ports:
+      - 8080:3000
+volumes:
+  qc-volume:
+    external: true

@@ -1,0 +1,20 @@
+{
+  "name": "PA2577 Big Data Analytics",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu-22.04",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {},
+    "ghcr.io/devcontainers/features/node:1": { "version": "18" }
+  },
+  // 4 cores / 16 GB RAM is recommended: the consumer keeps every file in memory.
+  "hostRequirements": { "cpus": 4 },
+  "forwardPorts": [8080],
+  "portsAttributes": {
+    "8080": { "label": "CodeStream Consumer", "onAutoForward": "notify" }
+  },
+  "postCreateCommand": "bash scripts/codespace-setup.sh",
+  "customizations": {
+    "vscode": {
+      "extensions": ["ms-azuretools.vscode-docker"]
+    }
+  }
+}

@@ -1,0 +1,6 @@
+# Keep LF line endings so scripts run inside Linux containers / Codespaces
+* text=auto eol=lf
+*.sh text eol=lf
+*.pdf binary
+*.tar binary
+*.zip binary

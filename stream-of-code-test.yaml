@@ -1,0 +1,21 @@
+# Docker Compose for testing the Stream-of-code WITHOUT the Qualitas Corpus.
+# The generator sends test/A.java and test/B.java on repeat under unique names
+# (/test/run-1/A.java, /test/run-1/B.java, /test/run-2/A.java, ...).
+services:
+  cs-generator:
+    image: csgenerator
+    build: ./Containers/CodeStreamGenerator
+    command: "REPEAT"
+    environment:
+      DELAY: ${DELAY:-1}
+      REPEAT_COUNT: ${REPEAT_COUNT:-}
+      TARGET: "cs-consumer:3000"
+    depends_on:
+      - cs-consumer
+  cs-consumer:
+    image: csconsumer
+    build: ./Containers/CodeStreamConsumer
+    volumes:
+      - ./Containers/CodeStreamConsumer/src:/app/src
+    ports:
+      - 8080:3000
