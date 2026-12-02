@@ -4,26 +4,29 @@ PA2577 Big Data Analytics assignment: **Working with a Stream of Data** (Code St
 The task description is in [assignment/task.md](assignment/task.md), the background in [assignment/background.md](assignment/background.md).
 The starting code comes from the course material (see [LICENSE](LICENSE)); this repository is meant to be used in **GitHub Codespaces**.
 
-## What is implemented
+## What is implemented (`minimal` branch)
+
+This branch contains only the assignment tasks plus the Codespaces setup. Compare with the untouched course code: `git diff original minimal`.
 
 | Task | Where |
 |------|-------|
-| `#filterCloneCandidates`, `#expandCloneCandidates`, `#consolidateClones` | [CloneDetector.js](Containers/CodeStreamConsumer/src/CloneDetector.js) |
-| Clones only expand when **both** source and target lines continue (otherwise two different matching methods in the target get glued together) | [Clone.js](Containers/CodeStreamConsumer/src/Clone.js) |
+| `#filterCloneCandidates`, `#expandCloneCandidates`, `#consolidateClones`, implemented as the TODO comments describe (`filter().map().flat()`, `reduce` + `find`) | [CloneDetector.js](Containers/CodeStreamConsumer/src/CloneDetector.js) |
 | Timers of every file are stored | [TimingStatistics.js](Containers/CodeStreamConsumer/src/TimingStatistics.js) |
 | New page **`/timers`**: averages/median/95th pct/max for all, last 1000 and last 100 files; time per line (normalised); files/s; charts of time per file, time per line, clones found and heap usage over time; auto-refresh. Raw data at **`/timers.json`** | [index.js](Containers/CodeStreamConsumer/src/index.js) |
-| Generator `REPEAT` mode: sends `A.java` and `B.java` forever under unique names (no corpus needed) | [generate-code-stream.sh](Containers/CodeStreamGenerator/generate-code-stream.sh) |
+| Generator `REPEAT` mode: sends `A.java` and `B.java` on repeat under unique names (no corpus needed), as suggested in the task | [generate-code-stream.sh](Containers/CodeStreamGenerator/generate-code-stream.sh) |
 
-Smaller fixes: `CHUNKSIZE` from the environment is parsed as a number (it was a string, so `i + chunkSize` concatenated), one formidable parser per upload instead of a shared one, uploaded temp files are deleted, file paths with spaces are quoted in the generator, and Dockerfiles strip CRLF and set the exec bit on scripts.
+Codespaces only: the two Dockerfiles strip CRLF and set the exec bit on scripts (needed when files are committed from Windows).
 
-Expected result for the test files (A.java first, then B.java), all in B.java:
+Result for the test files (A.java first, then B.java), all in B.java:
 
 | B.java lines | Found in A.java at line |
 |---|---|
 | 1-12 | 24 (second `Chunk` constructor) |
-| 4-10 | 15 (body of first constructor) |
+| 4-10 | 27 (see note) |
 | 50-56 | 41 (getters) |
 | 60-73 | 60 (`equals`) |
+
+Note: B.java lines 4-10 are also identical to A.java lines 15-21 (body of the first constructor). The provided `Clone.isNext()` only checks that the *source* lines continue, so that match is merged into the 1-12 clone and the remaining root clone reports A:27. Checking that the target lines continue too would fix it (done on the `master` branch).
 
 ## Running it in a Codespace
 

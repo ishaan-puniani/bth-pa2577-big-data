@@ -8,14 +8,19 @@ PA2577 Big Data Analytics assignment: Code Stream Clone Detector. Task: [assignm
 - Push only to `origin` (github.com/ishaan-puniani/bth-pa2577-big-data). Never push to, open PRs on, or add as a remote any `github.com/mickesv/*` repo (BigDataAnalytics, ProvisioningDeployment). The course repo was only the starting point; this repo is detached from it.
 - Keep LF line endings in scripts (`.gitattributes` enforces it).
 
-## Already done
+## Branches
 
-- `CloneDetector.js`: `#filterCloneCandidates` (Map index of the compared file's chunks), `#expandCloneCandidates`, `#consolidateClones`; numeric `CHUNKSIZE`.
-- `Clone.js`: a clone only expands when both source and target lines continue.
-- `TimingStatistics.js` + `index.js`: `/timers` page (all / last 1000 / last 100, time per line, charts) and `/timers.json`; one formidable parser per upload.
+- `original`: untouched course code. `minimal`: only the assignment tasks + Codespaces setup (this branch). `master`: same plus extra fixes (Clone.js target check, Map index, upload fixes).
+- On `minimal`, keep changes to the provided code limited to the TODOs; don't add fixes beyond them without asking.
+
+## Already done (minimal branch)
+
+- `CloneDetector.js`: `#filterCloneCandidates` (plain `filter().map().flat()`), `#expandCloneCandidates`, `#consolidateClones`, as the TODO comments describe. `matchDetect()` and `Clone.js` are unchanged.
+- `TimingStatistics.js` + `index.js`: `/timers` page (all / last 1000 / last 100, time per line, charts) and `/timers.json`. `fileReceiver` is unchanged.
 - Generator `REPEAT` mode (A.java/B.java on repeat, unique names) and `stream-of-code-test.yaml`.
 - `.devcontainer/`, `scripts/` (setup, install-corpus, run-test-stream, run-stream).
-- Verified in Docker (2026-12-02, `REPEAT_COUNT=3`): A then B gives clones in B.java at lines 1-12 -> A:24, 4-10 -> A:15, 50-56 -> A:41, 60-73 -> A:60. 6 files gave 26 clones, ~31 µs/line.
+- Expected A/B result on this branch (logic check, not yet in Docker): clones in B.java at lines 1-12 -> A:24, 4-10 -> A:27, 50-56 -> A:41, 60-73 -> A:60. The 4-10 -> A:27 (instead of A:15) comes from the provided `Clone.isNext()` only checking source lines.
+- On `master` (not this branch) the Docker test was verified 2026-12-02 (`REPEAT_COUNT=3`): 6 files gave 26 clones, ~31 µs/line.
 - `CodeStreamConsumer.zip` (repo root, gitignored) built from `Containers/CodeStreamConsumer` without node_modules. Rebuild it if the code changes.
 - Written answers to the three questions: Claude Doc https://claude.ai/artifact/Fzq9HsaE71qsWwWvnB2QeH (reasoned from the code, not yet measured).
 

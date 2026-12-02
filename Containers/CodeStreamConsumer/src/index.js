@@ -13,19 +13,13 @@ const TimingStatistics = require('./TimingStatistics');
 
 // Express and Formidable stuff to receice a file for further processing
 // --------------------
+const form = formidable({multiples:false});
+
 app.post('/', fileReceiver );
 function fileReceiver(req, res, next) {
-    // One parser per request: a single shared formidable instance mixes up concurrent uploads.
-    const form = formidable({multiples:false});
     form.parse(req, (err, fields, files) => {
-        if (err || !files || !files.data) {
-            console.log('Could not parse upload:', err || 'no file in field "data"');
-            return;
-        }
         fs.readFile(files.data.filepath, { encoding: 'utf8' })
-            .then( data => processFile(fields.name, data) )
-            .then( () => fs.unlink(files.data.filepath) ) // don't fill /tmp with uploads
-            .catch( console.log );
+            .then( data => { return processFile(fields.name, data); });
     });
     return res.end('');
 }
