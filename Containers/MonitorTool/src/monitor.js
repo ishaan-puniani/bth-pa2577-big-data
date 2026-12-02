@@ -35,6 +35,8 @@ const samples = [];   // {index, time, phase, counts, deltas, msPerUnit}
 const updates = [];   // {timestamp, message, time}
 let lastUpdateId = null;
 let db = null;
+let cloneStats = null; // {clones, avgInstances, avgLines, time} - refreshed every CLONE_STATS_EVERY samples
+const CLONE_STATS_EVERY = Number(process.env.CLONE_STATS_EVERY || 6);
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
@@ -136,6 +138,49 @@ async function takeSample() {
         return `${c} ${counts[c]} (${d > 0 ? '+' : ''}${d}, ${s.msPerUnit[c].toFixed(3)} ms/unit)`;
     });
     console.log(`[${new Date(now).toISOString()}] ${s.phase} | ${parts.join(' | ')}`);
+
+    if (counts.clones > 0 && (s.index % CLONE_STATS_EVERY === 1 || !cloneStats)) {
+        await refreshCloneStats();
+    }
+}
+
+// Average clone size (lines of the first instance) and average number of instances per clone.
+async function refreshCloneStats() {
+    const res = await db.collection('clones').aggregate([
+        { $project: { n: { $size: { $ifNull: ['$instances', []] } },
+                      first: { $arrayElemAt: ['$instances', 0] } } },
+        { $group: { _id: null, clones: { $sum: 1 }, avgInstances: { $avg: '$n' },
+                    avgLines: { $avg: { $add: [{ $subtract: ['$first.endLine', '$first.startLine'] }, 1] } } } },
+    ]).toArray();
+    if (res.length) {
+        cloneStats = { clones: res[0].clones, avgInstances: res[0].avgInstances, avgLines: res[0].avgLines, time: Date.now() };
+    }
+}
+
+// Derived statistics for progress prediction (submission questions on clone size and chunks per file).
+function derivedStats() {
+    const last = samples[samples.length - 1];
+    if (!last) return {};
+    const c = last.counts;
+    const peakCandidates = samples.reduce((m, s) => Math.max(m, s.counts.candidates), 0);
+    const consumed = peakCandidates - c.candidates;
+
+    // Expansion speed over the last (up to) 30 samples
+    const recent = samples.slice(-30);
+    const first = recent[0];
+    const dtS = (last.time - first.time) / 1000;
+    const consumedRate = dtS > 0 ? (first.counts.candidates - c.candidates) / dtS : null;
+
+    return {
+        chunksPerFile: c.files > 0 ? c.chunks / c.files : null,
+        peakCandidates,
+        candidatesConsumed: consumed,
+        candidatesPerClone: c.clones > 0 ? consumed / c.clones : null,
+        expansionProgress: peakCandidates > 0 ? consumed / peakCandidates : null,
+        candidatesConsumedPerSecond: consumedRate,
+        expansionEtaS: consumedRate > 0 ? c.candidates / consumedRate : null,
+        cloneStats,
+    };
 }
 
 // Statistics
@@ -247,6 +292,19 @@ function renderPage(req) {
     }
     page += '</table>';
 
+    // Derived statistics / progress prediction
+    const d = derivedStats();
+    const pct = v => v == null ? '-' : (v * 100).toFixed(1) + '%';
+    page += '<h2>Derived statistics and progress</h2><table><tr><th>Measure</th><th>Value</th><th>Use</th></tr>';
+    page += `<tr><td>Chunks per file</td><td>${fmtNum(d.chunksPerFile)}</td><td class="msg">files are stored before chunks, so files &times; chunks per file (from an earlier run) predicts the number of chunks</td></tr>`;
+    page += `<tr><td>Average clone size (lines, first instance)</td><td>${d.cloneStats ? fmtNum(d.cloneStats.avgLines) : '-'}</td><td class="msg">larger clones consume more candidates each</td></tr>`;
+    page += `<tr><td>Average instances per clone</td><td>${d.cloneStats ? fmtNum(d.cloneStats.avgInstances) : '-'}</td><td class="msg"></td></tr>`;
+    page += `<tr><td>Candidates consumed per clone</td><td>${fmtNum(d.candidatesPerClone)}</td><td class="msg">remaining candidates / this = expected number of remaining clones</td></tr>`;
+    page += `<tr><td>Expansion progress</td><td>${pct(d.expansionProgress)}</td><td class="msg">candidates consumed / peak candidates (${d.peakCandidates ?? '-'})</td></tr>`;
+    page += `<tr><td>Candidates consumed per second (recent)</td><td>${fmtNum(d.candidatesConsumedPerSecond)}</td><td class="msg"></td></tr>`;
+    page += `<tr><td>Estimated time left for expansion</td><td>${d.expansionEtaS != null ? fmtDuration(d.expansionEtaS) : '-'}</td><td class="msg">remaining candidates / recent rate</td></tr>`;
+    page += '</table>';
+
     // Trend analysis
     page += '<h2>Time per unit vs. number of processed units</h2>';
     page += '<p><small>Per sampling interval: ms per new unit, plotted against the number of units so far. ' +
@@ -292,7 +350,7 @@ async function main() {
     app.get('/', (req, res) => res.send(renderPage(req)));
     app.get('/api/samples', (req, res) => res.json(samples));
     app.get('/api/updates', (req, res) => res.json(updates));
-    app.get('/api/stats', (req, res) => res.json({ series: allStats(), steps: stepDurations() }));
+    app.get('/api/stats', (req, res) => res.json({ series: allStats(), derived: derivedStats(), steps: stepDurations() }));
     app.listen(PORT, () => console.log('MonitorTool web page on port', PORT));
 
     for (;;) {
