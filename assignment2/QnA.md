@@ -18,7 +18,7 @@ The course says: *Be prepared to answer questions about your implementation of t
 | --- | --- | --- |
 | Your implementation of the CloneDetector | The pipeline: preprocess, chunk, filter, expand, consolidate, store. What `#filterCloneCandidates` (`Map` index of the compared file's chunks), `#expandCloneCandidates` and `#consolidateClones` do, and why `matchDetect()` and `Clone.isNext()` were changed. | `CloneDetector.js`, `Clone.js` |
 | Its ability to accurately identify clones | A then B gives exactly the four clones in B.java: 1-12 → A:24, 4-10 → A:15, 50-56 → A:41, 60-73 → A:60. Limits: only type 1 clones, no clones inside one file, nothing shorter than CHUNKSIZE (5) lines, a file sent twice is reported as a clone of itself. | `scripts/run-test-stream.sh` and the `/` page |
-| Timing statistics and what they may imply | In the corpus run, time per line rose from 27 µs (first 1 000 files) to 792 µs (files 19 001-20 000), about 30 times, roughly linearly; heap grew from 15 MB to about 200 MB. Each new file is compared with every stored file, so the cost per file grows with the number of files and the total quadratically. CPU time was the first limit, not memory. | `/timers` charts, `measurements/samples.csv`, the table under "What did you measure in the long run?" |
+| Timing statistics and what they may imply | In the corpus run, time per line rose from 27 µs (first 1 000 files) to 792 µs (files 19 001-20 000), about 30 times, roughly linearly; heap grew from 15 MB to about 200 MB. Each new file is compared with every stored file, so the cost per file grows with the number of files and the total quadratically. CPU time was the first limit, not memory. The measured `minimal` run was 5-9× faster than this branch: 88% of files have no chunks (course comment-regex bug), and this branch still builds a `Map` for every stored file. | `/timers` charts, `measurements/samples.csv`, the table under "What did you measure in the long run?" |
 | Possible future improvements | In order, with the gain: a global chunk-hash dictionary (cost per file independent of stored files), a database instead of memory (bounded memory, survives restarts), a queue with back-pressure, paginated pages. | "Future improvements" below |
 
 Practise the follow-ups too: why a fix works, what it costs, and what still breaks at scale.
@@ -29,7 +29,7 @@ Practise the follow-ups too: why a fix works, what it costs, and what still brea
 
 | Part | minimal | master | Why master differs |
 | --- | --- | --- | --- |
-| `#filterCloneCandidates` | Every chunk compared with every chunk: `filter().map().flat()` | Chunks of the compared file indexed in a `Map` by content; each hit confirmed with `#chunkMatch()` | Fewer comparisons per file pair |
+| `#filterCloneCandidates` | Every chunk compared with every chunk: `filter().map().flat()` | Chunks of the compared file indexed in a `Map` by content; each hit confirmed with `#chunkMatch()` | Fewer comparisons per file pair in theory; measured slower on the corpus, because the `Map` is rebuilt for every stored file and most files have no chunks |
 | `#expandCloneCandidates` | `reduce` + `find` + `maybeExpandWith()` over all of `file.instances` | Same `reduce`, but over the new candidates of one compared file only | A clone against one file is never extended with a clone against another file |
 | `#consolidateClones` | `reduce` + `find` + `equals()` / `addTarget()` | Same | - |
 | `matchDetect()` | Original loop: filter, expand, consolidate for each stored file | Filter and expand per stored file; consolidate once at the end | Allowed by the TODO ("re-write to your own liking") |
@@ -111,17 +111,21 @@ Environment variables are strings. With `CHUNKSIZE=5` set, `i + chunkSize` conca
 One formidable instance was shared by all requests, which can mix up concurrent uploads (a likely cause of the "race condition" in the FIXME). Now each request gets its own parser, parse errors are logged instead of crashing the app, and the temporary upload file is deleted afterwards, so `/tmp` does not fill up during a long run.
 
 #### Q: Do these fixes change what you observe in the long run?
-Somewhat. Processing is faster per file, so the slowdown starts later, and there are no temp files piling up. The main trend is the same: time per file still grows with the number of stored files (measured on this branch: 27 µs per line at the start, 792 µs per line at 20 000 files). Memory also keeps growing, but at 21 461 files it was only 212 MB, so the growing CPU time was the first limit, not memory.
+Somewhat, but not in the way I expected. There are no temp files piling up, and the clones are reported correctly. But the measured run was *slower* per file than `minimal` (about 150 ms vs 27 ms per file at 20 000 files), because the `Map` index is rebuilt for every stored file even when the new file has no chunks (see "How does this differ between the branches?"). The main trend is the same: time per file still grows with the number of stored files (measured on this branch: 27 µs per line at the start, 792 µs per line at 20 000 files). Memory also keeps growing, but at 21 461 files it was only 212 MB, so the growing CPU time was the first limit, not memory.
 
 #### Q: Are there remaining accuracy limits?
 - Clones within the same file are not found; a file is only compared with files stored earlier.
 - `isFileProcessed()` always returns `false` (the FIXME), so the same file sent twice is stored twice and reported as a whole-file clone of itself.
 - `#chunkMatch()` still does all CHUNKSIZE comparisons (no early exit), but it is only called on index hits.
 - Only type 1 clones are found.
+- The provided comment filter hides most code (see the next question).
+
+#### Q: Why did 88% of the corpus files have no chunks?
+Found in the measured runs: 18 790 of 21 461 files on this branch had 0 chunks (18 270 of 20 859 on `minimal`). `closeMultiLineComment = /^[\*\/]*\*+\//` (`CloneDetector.js:5`) is tested on the line *before* `trim()`, so an indented ` */`, which is how almost every Javadoc or licence header ends, never closes the comment, and every later line is blanked. Only files whose comments close at column 0, or that have no block comments, are really compared, so most clones in the corpus are missed. Fix: test the regex on the trimmed line, or allow leading whitespace (`/^\s*[\*\/]*\*+\//`). It is course code, identical on both branches; I documented it rather than changing it, so the two branches stay comparable.
 
 ## Timing statistics questions
 
-The `/timers` page is the same on both branches. The numbers you see differ, because master matches faster.
+The `/timers` page is the same on both branches. The numbers differ: in the measured runs `minimal` was 5-9× faster than this branch (see "How does this differ between the branches?").
 
 #### Q: What does the `/timers` page show?
 - A summary table for all files, the last 1000 and the last 100: average, median, 95th percentile and maximum total time, average match time, time per line, and files per second.
@@ -166,7 +170,16 @@ Throughput fell from about 1 300 files per minute around 6 000 files to about 50
 If the time per file keeps growing linearly (about 150 ms per file at 20 000 files), the remaining 143 000 files would take about 27 hours. At about 10 MB per 1 000 files the heap would reach roughly 1.6 GB by the end, so memory pressure and garbage collection would slow it further.
 
 #### Q: How does this differ between the branches?
-The shape is the same, because both compare against every stored file. On `minimal` each file pair costs c × m × CHUNKSIZE line comparisons, so the curve rises steeply early. On `master` each pair costs about c + m, so the slope is much lower. Even so, the measured run on `master` was limited by CPU time first: after 20 000 files each file took about 150 ms, with only about 200 MB of heap.
+The shape is the same: both compare every new file with every stored file. In theory this branch should be cheaper per file pair (c + m instead of c × m × CHUNKSIZE). **Measured, `minimal` was 5-9× faster:**
+
+| Last 1 000 files | minimal | master |
+| --- | --- | --- |
+| Time per line at 1 000 / 20 000 files | 3.0 / 134 µs | 27.1 / 792 µs |
+| Time per file at 20 000 files | 26.8 ms | 151.7 ms |
+| Slope (linear fit) | 1.6 ms per 1 000 files | 7.2 ms per 1 000 files |
+| Time to reach 20 000 files | 13.5 min | 26.9 min |
+
+The reason is that 88% of the files have no chunks (see the comment-regex question). For such a file, minimal's `file.chunks.map(...)` does nothing per stored file. This branch first builds a `Map` with a joined-string key for every chunk of every stored file, which costs O(m) even when there is nothing to look up. Building the index once (a global chunk index, updated as files arrive) would avoid both costs. The heap was lower on this branch (196 vs 421 MB at 20 000 files); that is not explained by the matching code (`heapUsed` includes uncollected garbage, and this branch deletes temp files and uses one parser per upload), so treat it as a rough figure. Both runs used a different random file order, so they processed different files; over 20 000 random files the averages are still comparable.
 
 #### Q: What does the timer not measure?
 Time a file spends waiting. The consumer answers the POST before processing, and processing blocks the event loop, so requests queue up without that delay showing in `total`.
@@ -177,18 +190,18 @@ These include what was measured in the long run on this branch (see "What did yo
 
 #### 1. Can you process the entire Qualitas Corpus? If not, why does the consumer hang, and how would you fix it?
 No. Everything is kept in memory: every file's contents and chunks in `FileStorage`, and every clone in `CloneStorage`. Each new file is also compared with every stored file. The heap fills, garbage collection slows everything to a crawl, and the app finally crashes and restarts. Fixes: keep files and clones in a database, store only chunk hashes with their locations, use a hash dictionary so a new file only looks up its own chunks, add back-pressure or a queue, and paginate the pages.
-- *minimal:* CPU time grows steeply first; the app gets very slow well before memory runs out.
-- *master:* matching is cheaper, but still compared with every stored file. Measured: 20 000 of 163 589 files took 27 minutes, each new file then took about 150 ms and was still rising (about 27 hours for the rest), with only about 200 MB of heap. So CPU time hit first; memory would follow.
+- *minimal (measured):* 20 000 files in 13.5 minutes; each new file then took about 27 ms and was still rising (about 6 hours for the rest), with 421 MB of heap growing about 22 KB per file, so the full corpus would approach the 4.1 GB heap limit.
+- *master (measured):* still compared with every stored file. 20 000 of 163 589 files took 27 minutes, each new file then took about 150 ms and was still rising (about 27 hours for the rest), with only about 200 MB of heap. So CPU time hit first; memory would follow. It was slower than `minimal` because the `Map` index is rebuilt for every stored file, even for the 88% of files with no chunks.
 
 #### 2. Comparing two chunks takes CHUNKSIZE line comparisons. How can you reduce that?
 Hash each chunk once (for example MD5 of its lines) and compare one hash instead of CHUNKSIZE lines. Better, put the hashes in a dictionary from hash to locations: a new file then needs one lookup per chunk and no pairwise comparisons. A rolling hash computes consecutive chunk hashes cheaply, and an early exit in `#chunkMatch()` (missing on both branches) would be a cheap first step.
 - *minimal:* name the missing early exit in `#chunkMatch()` as the quickest improvement.
-- *master:* the `Map` index already does this per file pair; the next step is one global dictionary.
+- *master:* the `Map` index already does this per file pair, but it is rebuilt for every stored file, which made this branch slower in practice; the next step is one global dictionary built once.
 
 #### 3. Do you see trends in the time per file as more files are processed? Why?
 Yes. Time per file, and per line, rises roughly linearly with the number of processed files, because each file is matched against all earlier ones (quadratic in total). Measured: time per line went from 27 µs to 792 µs over the first 20 000 files, and average time per file from 5 ms (1 000 files) to 152 ms (20 000). Spikes come from large files (the slowest, 2 739 lines, took 21.6 s) and GC pauses. Near the heap limit it would get steeper from garbage-collection pressure; at about 200 MB that had not started. Expanding and consolidating clones is also quadratic in the number of clones per file.
-- *minimal:* steeper slope (c × m × CHUNKSIZE per file pair).
-- *master:* lower slope (about c + m per file pair), same shape.
+- *minimal (measured):* same shape, lower slope: 1.6 ms more per file for every 1 000 stored files (0.6 ms at 1 000 files to 26.8 ms at 20 000).
+- *master (measured):* steeper slope, 7.2 ms per 1 000 stored files, because of the per-pair `Map` build (see "How does this differ between the branches?"). In theory c + m per pair beats c × m × CHUNKSIZE, but most files have no chunks (c = 0), so minimal's loop is almost free while the `Map` build still costs O(m).
 
 ## Future improvements and tricky follow-ups
 
@@ -199,6 +212,8 @@ In this order, each with its gain:
 3. A queue with back-pressure or worker threads, so the generator cannot outrun the consumer and the web pages stay responsive.
 4. Paginated web pages and incrementally updated statistics.
 5. On `minimal`: the target-line check in `Clone.isNext()` and an early exit in `#chunkMatch()`.
+6. On both branches: fix `closeMultiLineComment` to allow leading whitespace. Today 88% of the files lose all their code after the first Javadoc, which hides most clones. The fix also makes matching more expensive, because every file then has chunks.
+7. On this branch: build the chunk index once (a global index updated as files arrive) instead of a `Map` per stored file per new file.
 
 #### Q: What happens with CHUNKSIZE = 1, or a large CHUNKSIZE?
 Smaller chunks find shorter clones but also many false positives, such as lone `}` or `return true;` lines. With CHUNKSIZE = 1, `isNext()` reads `sourceChunk[length - 2]`, which does not exist, so it throws. The `.catch` in `processFile` logs the error, so the app keeps running, but every file with a match fails. Larger chunks give fewer chunks to match but miss clones shorter than CHUNKSIZE.
