@@ -17,7 +17,39 @@ PA2577 Big Data Analytics assignment: Code Stream Clone Detector. Task: [assignm
 - `.devcontainer/`, `scripts/` (setup, install-corpus, run-test-stream, run-stream).
 - Verified in Docker (2026-12-02, `REPEAT_COUNT=3`): A then B gives clones in B.java at lines 1-12 -> A:24, 4-10 -> A:15, 50-56 -> A:41, 60-73 -> A:60. 6 files gave 26 clones, ~31 µs/line.
 - `CodeStreamConsumer.zip` (repo root, gitignored) built from `Containers/CodeStreamConsumer` without node_modules. Rebuild it if the code changes.
-- Written answers to the three questions: Claude Doc https://claude.ai/artifact/Fzq9HsaE71qsWwWvnB2QeH (reasoned from the code, not yet measured).
+
+## Branches
+
+- `original`: untouched course code. `minimal`: only the assignment tasks + Codespaces setup. `master` (this branch): same plus extra fixes (Clone.js target check, Map index, matchDetect restructure, upload fixes).
+
+## Documents (Claude Docs)
+
+- Written answers to the 3 submission questions: https://claude.ai/artifact/Fzq9HsaE71qsWwWvnB2QeH (reasoned from the code; Q3 has an empty measurement table).
+- Submission prep Q&A (oral/written), with separate minimal and master sections: https://claude.ai/artifact/EQMQvJE2kZz5TDWbP88QHb
+- If this session has the Claude Docs tools, edit these docs in place. If not, give the user the updated text to paste, naming the section.
+
+## Answering questions about the assignment
+
+- First check the branch (`git branch --show-current`) and answer for that branch; say which branch an answer applies to when it differs.
+- Ground answers in the code on disk, not in memory; quote `file:line` where useful. Examiners ask about: the CloneDetector implementation, clone accuracy, timing statistics and what they imply, future improvements.
+- Key facts (master branch):
+  - Pipeline in `index.js` `processFile`: preprocess (only `.java`; `isFileProcessed()` always returns false, see FIXME) -> transform (`#filterLines` blanks empty/comment lines, `#chunkify` makes overlapping chunks of CHUNKSIZE=5 content lines) -> `matchDetect` -> `CloneStorage.storeClones` -> `storeFile` (keeps contents + chunks in memory).
+  - `#filterCloneCandidates` builds a `Map` (chunk lines joined -> chunks) of the compared file and confirms hits with `#chunkMatch()`; returns new candidates. `matchDetect` filters + expands per stored file, consolidates once at the end.
+  - `Clone.isNext()` requires the same target file and continuing source AND target lines (`targetChunk` stored on the clone) -> B 4-10 -> A:15 (correct).
+  - The Map index is rebuilt per stored file per new file: cost per file pair ~ c + m, but still linear growth per file and quadratic total. Next step = one global hash -> locations dictionary.
+  - `#chunkMatch()` has no early exit. CHUNKSIZE=1 makes `isNext()` read `sourceChunk[-1]` and throw (caught by `.catch`, file fails). `CHUNKSIZE` is parsed with `parseInt`.
+  - Only type 1 clones; no clones within the same file; clone is reported on the later file.
+  - Upload: one formidable parser per request, parse errors logged, temp file deleted.
+  - `/timers`: `total` timer = preprocess..storeFile, `match` = matchDetect + storeClones (hrtime ns -> µs). Time per line = total time / total lines (weighted). Windows: all / last 1000 / last 100. Charts downsampled to 500 buckets. Waiting time in the request queue is not measured (POST is answered before processing).
+- Minimal differs: plain `filter().map().flat()`, original `matchDetect` loop and `Clone.js` (B 4-10 -> A:27), original upload handler. See the "Branch differences" table in the prep doc.
+
+## Keep everything in sync
+
+When the code or measured results change:
+1. Re-test A/B: `DELAY=0 REPEAT_COUNT=1 bash scripts/run-test-stream.sh`, check `/` on port 8080.
+2. Update the README results table, this file, and the affected sections of both docs (prep doc: "Branch differences" table and the branch's Q&A section; written answers: Q1-Q3).
+3. After the long run, fill the Q3 measurement table in the written answers doc and replace "expected" wording in both docs with what was observed (file counts, times, heap, when it stalled).
+4. Rebuild `CodeStreamConsumer.zip` (without node_modules).
 
 ## Still to do
 
