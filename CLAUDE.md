@@ -49,6 +49,7 @@ PA2577 Big Data Analytics assignment: Code Stream Clone Detector. Task: [assignm
   - Upload: one formidable parser per request, parse errors logged, temp file deleted.
   - `/timers`: `total` timer = preprocess..storeFile, `match` = matchDetect + storeClones (hrtime ns -> µs). Time per line = total time / total lines (weighted). Windows: all / last 1000 / last 100. Charts downsampled to 500 buckets. Waiting time in the request queue is not measured (POST is answered before processing).
 - Minimal differs: plain `filter().map().flat()`, original `matchDetect` loop and `Clone.js` (B 4-10 -> A:27), original upload handler. See the "Branch differences" table in the prep doc.
+- Measured comparison (both runs ~20 000 corpus files, 2026-12-02): `minimal` was 5-9x FASTER than master (26.8 vs 151.7 ms per file at 20 000 files; slope 1.6 vs 7.2 ms per 1 000 files). Cause: course comment-regex bug (`closeMultiLineComment` tested before `trim()`, so an indented ` */` never closes a comment) leaves 88% of files with 0 chunks; minimal's loop is then free, while master rebuilds a `Map` of every stored file's chunks per new file (O(m)). Details: `assignment2/QnA.md` ("How does this differ between the branches?", "Why did 88% ... no chunks?") and `assignment2/submission-measurements.md` on `minimal`.
 
 ## Keep everything in sync
 
