@@ -10,6 +10,19 @@ The course material says to be prepared to answer questions about four things: y
 - Before the session, run `bash scripts/run-test-stream.sh` on this branch and have `/` and `/timers` open (port 8080), so you can show results instead of describing them.
 - Compare with the untouched course code: `git diff original <this branch> -- Containers/CodeStreamConsumer`.
 
+## Be prepared to discuss
+
+The course says: *Be prepared to answer questions about your implementation of the CloneDetector, your implementation's ability to accurately identify clones, timing statistics and what they may imply, and possible future improvements.* For each, the point to make and what to have on screen. The details are in the sections below.
+
+| Topic | Be ready to say | Have open |
+| --- | --- | --- |
+| Your implementation of the CloneDetector | The pipeline: preprocess, chunk, filter, expand, consolidate, store. What `#filterCloneCandidates` (`Map` index of the compared file's chunks), `#expandCloneCandidates` and `#consolidateClones` do, and why `matchDetect()` and `Clone.isNext()` were changed. | `CloneDetector.js`, `Clone.js` |
+| Its ability to accurately identify clones | A then B gives exactly the four clones in B.java: 1-12 → A:24, 4-10 → A:15, 50-56 → A:41, 60-73 → A:60. Limits: only type 1 clones, no clones inside one file, nothing shorter than CHUNKSIZE (5) lines, a file sent twice is reported as a clone of itself. | `scripts/run-test-stream.sh` and the `/` page |
+| Timing statistics and what they may imply | In the corpus run, time per line rose from 27 µs (first 1 000 files) to 792 µs (files 19 001-20 000), about 30 times, roughly linearly; heap grew from 15 MB to about 200 MB. Each new file is compared with every stored file, so the cost per file grows with the number of files and the total quadratically. CPU time was the first limit, not memory. | `/timers` charts, `measurements/samples.csv`, the table under "What did you measure in the long run?" |
+| Possible future improvements | In order, with the gain: a global chunk-hash dictionary (cost per file independent of stored files), a database instead of memory (bounded memory, survives restarts), a queue with back-pressure, paginated pages. | "Future improvements" below |
+
+Practise the follow-ups too: why a fix works, what it costs, and what still breaks at scale.
+
 ## Branch differences
 
 `minimal` changes only what the TODOs ask for. `master` adds fixes for accuracy, speed and robustness. Know which column is yours.
@@ -57,7 +70,7 @@ A chunk is CHUNKSIZE (5) consecutive non-empty lines. A new chunk starts at ever
 The script comments say it keeps the consumer's buffers from being overrun. The consumer answers each POST before processing the file, so without the pause the requests pile up.
 
 #### Q: How did you run it?
-In a GitHub Codespace with Docker-in-Docker. `scripts/codespace-setup.sh` builds the images, `scripts/run-test-stream.sh` runs a generator in `REPEAT` mode that sends A.java and B.java under new names, and `scripts/run-stream.sh` runs the full corpus.
+In a GitHub Codespace with Docker-in-Docker. `scripts/codespace-setup.sh` builds the images, `scripts/run-test-stream.sh` runs a generator in `REPEAT` mode that sends A.java and B.java under new names, and `scripts/run-stream.sh` runs the full corpus. The corpus was installed into `qc-volume` with `scripts/install-corpus.sh` (163 589 Java files, 9.7 GB). During the long run, `scripts/sample-timers.py` saved `/timers.json` every minute to `measurements/samples.csv`, plus the full per-file data at 1 000 / 5 000 / 10 000 / 15 000 / 20 000 files (`measurements/timers-<N>.json`). `scripts/analyse-timers.py` turns those into the numbers below.
 
 #### Q: How does `#consolidateClones` work?
 A `reduce`. For each clone, `find` with `Clone.equals()` (same source file, start and end line) looks for an existing clone. If there is one, `addTarget()` appends the new clone's targets to it; otherwise the clone is pushed. The result is one clone per source range, with all the places it was found.
@@ -98,7 +111,7 @@ Environment variables are strings. With `CHUNKSIZE=5` set, `i + chunkSize` conca
 One formidable instance was shared by all requests, which can mix up concurrent uploads (a likely cause of the "race condition" in the FIXME). Now each request gets its own parser, parse errors are logged instead of crashing the app, and the temporary upload file is deleted afterwards, so `/tmp` does not fill up during a long run.
 
 #### Q: Do these fixes change what you observe in the long run?
-Somewhat. Processing is faster per file, so the slowdown starts later, and there are no temp files piling up. The main trends are the same: time per file still grows with the number of stored files, and memory still grows until the app stalls.
+Somewhat. Processing is faster per file, so the slowdown starts later, and there are no temp files piling up. The main trend is the same: time per file still grows with the number of stored files (measured on this branch: 27 µs per line at the start, 792 µs per line at 20 000 files). Memory also keeps growing, but at 21 461 files it was only 212 MB, so the growing CPU time was the first limit, not memory.
 
 #### Q: Are there remaining accuracy limits?
 - Clones within the same file are not found; a file is only compared with files stored earlier.
@@ -130,25 +143,42 @@ They average the records into at most 500 buckets before drawing.
 #### Q: Doesn't storing all timing records cause the same memory problem?
 Only slightly. One record is about a dozen numbers and a file name, so 100 000 files take a few tens of MB, compared with the file contents and chunks kept by `FileStorage`.
 
-#### Q: What trends do you expect, and why?
-- Time per file and per line grow roughly linearly with the number of processed files, because each new file is compared with all stored files.
-- Spikes come from very large files and from garbage-collection pauses.
-- Heap grows steadily; near the limit, garbage collection takes more and more time, the curve gets steeper, and finally the app stalls or crashes and restarts (the charts reset).
+#### Q: What did you measure in the long run?
+Full corpus run in the Codespace on 2 December 2026, master branch, stopped by hand after 31 minutes at 21 461 of 163 589 files (no stall or restart up to then). Averages over the 1 000 files before each mark (the first 100 at 100):
+
+| Files processed | Elapsed | Avg time per file | Time per line | Heap used | Clones found |
+| --- | --- | --- | --- | --- | --- |
+| 100 | 0.3 min | 0.8 ms | 4 µs | 15 MB | 4 |
+| 1 000 | 0.7 min | 5.3 ms | 27 µs | 27 MB | 14 |
+| 5 000 | 2.9 min | 32 ms | 161 µs | 73 MB | 163 |
+| 10 000 | 7.7 min | 77 ms | 387 µs | 119 MB | 582 |
+| 15 000 | 15.8 min | 97 ms | 504 µs | 152 MB | 1 286 |
+| 20 000 | 26.9 min | 152 ms | 792 µs | 196 MB | 2 267 |
+
+Throughput fell from about 1 300 files per minute around 6 000 files to about 500 per minute near 20 000 files. The slowest single file had 2 739 lines and took 21.6 s.
+
+#### Q: What trends did you see, and why?
+- Time per file and per line grow roughly linearly with the number of processed files (about 30 times higher per line after 20 000 files), because each new file is compared with all stored files. A straight line through zero fits the time per line well.
+- Spikes come from very large files, sent in random order (`sort -R` in the generator), and from garbage-collection pauses.
+- Heap grows steadily, about 10 MB per 1 000 files, but at about 200 MB it was still far below Node's limit, so garbage collection had not taken over yet. Near the limit the curve would get steeper, and finally the app would stall or crash and restart (the charts reset).
+
+#### Q: How long would the whole corpus take?
+If the time per file keeps growing linearly (about 150 ms per file at 20 000 files), the remaining 143 000 files would take about 27 hours. At about 10 MB per 1 000 files the heap would reach roughly 1.6 GB by the end, so memory pressure and garbage collection would slow it further.
 
 #### Q: How does this differ between the branches?
-The shape is the same, because both compare against every stored file. On `minimal` each file pair costs c × m × CHUNKSIZE line comparisons, so the curve rises steeply early. On `master` each pair costs about c + m, so the slope is much lower; memory is then more likely than CPU time to be the limit.
+The shape is the same, because both compare against every stored file. On `minimal` each file pair costs c × m × CHUNKSIZE line comparisons, so the curve rises steeply early. On `master` each pair costs about c + m, so the slope is much lower. Even so, the measured run on `master` was limited by CPU time first: after 20 000 files each file took about 150 ms, with only about 200 MB of heap.
 
 #### Q: What does the timer not measure?
 Time a file spends waiting. The consumer answers the POST before processing, and processing blocks the event loop, so requests queue up without that delay showing in `total`.
 
 ## Written questions 1-3: short model answers
 
-Replace the expected behaviour with what you saw in your long run.
+These include what was measured in the long run on this branch (see "What did you measure in the long run?").
 
 #### 1. Can you process the entire Qualitas Corpus? If not, why does the consumer hang, and how would you fix it?
 No. Everything is kept in memory: every file's contents and chunks in `FileStorage`, and every clone in `CloneStorage`. Each new file is also compared with every stored file. The heap fills, garbage collection slows everything to a crawl, and the app finally crashes and restarts. Fixes: keep files and clones in a database, store only chunk hashes with their locations, use a hash dictionary so a new file only looks up its own chunks, add back-pressure or a queue, and paginate the pages.
 - *minimal:* CPU time grows steeply first; the app gets very slow well before memory runs out.
-- *master:* matching is cheaper, so memory is the main limit, but the cause is the same.
+- *master:* matching is cheaper, but still compared with every stored file. Measured: 20 000 of 163 589 files took 27 minutes, each new file then took about 150 ms and was still rising (about 27 hours for the rest), with only about 200 MB of heap. So CPU time hit first; memory would follow.
 
 #### 2. Comparing two chunks takes CHUNKSIZE line comparisons. How can you reduce that?
 Hash each chunk once (for example MD5 of its lines) and compare one hash instead of CHUNKSIZE lines. Better, put the hashes in a dictionary from hash to locations: a new file then needs one lookup per chunk and no pairwise comparisons. A rolling hash computes consecutive chunk hashes cheaply, and an early exit in `#chunkMatch()` (missing on both branches) would be a cheap first step.
@@ -156,7 +186,7 @@ Hash each chunk once (for example MD5 of its lines) and compare one hash instead
 - *master:* the `Map` index already does this per file pair; the next step is one global dictionary.
 
 #### 3. Do you see trends in the time per file as more files are processed? Why?
-Yes. Time per file, and per line, rises roughly linearly with the number of processed files, because each file is matched against all earlier ones (quadratic in total). It gets steeper near the end from garbage-collection pressure, with spikes from large files and GC pauses. Expanding and consolidating clones is also quadratic in the number of clones per file.
+Yes. Time per file, and per line, rises roughly linearly with the number of processed files, because each file is matched against all earlier ones (quadratic in total). Measured: time per line went from 27 µs to 792 µs over the first 20 000 files, and average time per file from 5 ms (1 000 files) to 152 ms (20 000). Spikes come from large files (the slowest, 2 739 lines, took 21.6 s) and GC pauses. Near the heap limit it would get steeper from garbage-collection pressure; at about 200 MB that had not started. Expanding and consolidating clones is also quadratic in the number of clones per file.
 - *minimal:* steeper slope (c × m × CHUNKSIZE per file pair).
 - *master:* lower slope (about c + m per file pair), same shape.
 
