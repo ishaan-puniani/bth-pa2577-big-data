@@ -122,6 +122,18 @@ With the `instances.fileName` index, each overlap query only touches candidates 
 
 The report must summarise the collected data and *discuss* why you get these results, including how the implementation, tools and database influence them. Include a sample of the raw data (about the first 100 lines of `monitor-data/samples.csv`).
 
+#### Q: What have you measured so far?
+Two runs on this branch, saved in `measurements/assignment3/` (`samples.csv`, `status.log`, `stats.json` from MonitorTool):
+
+| Run | Files | Chunks | Candidates | Clones | Total time |
+| --- | --- | --- | --- | --- | --- |
+| Smoke test (`test/data`, CHUNKSIZE 5) | 2 | 143 | 21 | 4 | under 1 s |
+| eclipse_SDK (CHUNKSIZE 20) | 22 634 | 3 394 852 | 39 689 | 2 671 | 12 min 40 s |
+
+eclipse_SDK step durations (from the status updates): storing files 13 s, storing chunks 9 min 6 s, indexing chunks 10 s, identifying candidates 2 min 52 s, indexing candidates 0.2 s, expanding 18 s. The smoke test gives the same four A/B clones as assignment 2. The full corpus run is still to come.
+
+Sampling every 10 s was too coarse for the short steps: expansion got only two samples. The full run uses `SAMPLE_INTERVAL=2`.
+
 #### 1. Can you process the entire Qualitas Corpus? If not, what makes cljDetector fail, and how could you avoid it?
 Expected: with the "beer" expansion it can finish, but it takes many hours (the course author needed about 7.5 h, mostly in expansion). What threatens the run:
 - Expansion runs one aggregation per candidate, dispatched one at a time from a single Clojure thread, while MongoDB uses only a couple of cores.
@@ -134,11 +146,17 @@ Remedies: indexes on `chunkHash` and `instances.fileName`, parallel expansion wi
 - *minimal:* runs the given algorithm; expect expansion to dominate.
 - *master:* indexes added; expect a shorter expansion step.
 
+*Measured on eclipse_SDK (about 14% of the corpus's Java files):* the whole run took 12 min 40 s, and expansion only 18 s, far less than the author's numbers suggest. Chunk storage (9 min) and candidate identification (3 min) dominated, so with the indexes the full corpus is expected to finish in a few hours rather than 7.5. To be confirmed by the full run.
+
 #### 2a. Is the time to generate chunks constant, or does it vary with the number of chunks already generated?
 Expected: roughly constant on average, with variation from file to file. Each chunk is computed from its own file only (a map over files), and chunks are appended in batches of 100 with no secondary index, so earlier chunks do not slow down new ones (apart from the `_id` index, a B-tree with O(log n) inserts). Within a file, `chunkify-file` calls `nthrest` from the start of the file for every chunk, so a long file costs more per chunk than a short one. Because files arrive in directory order, the curve should show bumps for systems with large files, not a steady upward trend.
 
+*Measured (eclipse_SDK):* no increase. 3.39 million chunks took 9 min 6 s, about 0.16 ms per chunk on average. The median per 10-s interval was 0.22 ms in the first third of the chunks, 0.18 ms in the second and 0.12 ms in the last, with single spikes up to 1.7 ms. So it is roughly constant, if anything slightly decreasing, with bumps from file size.
+
 #### 2b. Is the time to generate clone candidates constant, or does it vary with the number of candidates already generated?
 Candidates are not generated one at a time. A single aggregation groups all chunks by `chunkHash` and writes the result with `$out`, so all candidates appear at once. MonitorTool sees one jump; the time per candidate is the step duration divided by the number of candidates. The cost depends on the total number of chunks (grouping 18 million documents, possibly spilling to disk), not on the number of candidates so far.
+
+*Measured (eclipse_SDK):* MonitorTool showed 0 candidates for the whole 2 min 52 s of the step, then 39 689 at once. That is about 4.3 ms per candidate, or 0.05 ms per chunk grouped.
 
 #### 2c. Is the time to expand candidates constant, or does it vary with the number of expanded clones or remaining candidates?
 It depends on the remaining candidates, not on the clones already stored, because clones are never queried during expansion.
@@ -147,11 +165,17 @@ It depends on the remaining candidates, not on the clones already stored, becaus
 
 Each clone also takes several queries (repeat until nothing overlaps), so clones with many instances or long overlap chains cost more.
 
+*Measured (eclipse_SDK, master):* 39 689 candidates were expanded into 2 671 clones in 18 s, about 0.45 ms per candidate or 6.6 ms per clone. The two 10-s samples both gave 0.52 ms per candidate, consistent with a roughly constant cost, but two points are not enough for a trend; see the full run.
+
 #### 2d. What is the average clone size? How can it predict progress during expansion?
 Read "Average clone size" and "Candidates consumed per clone" from MonitorTool. A clone of L lines covers about L − CHUNKSIZE + 1 chunk positions, and each position is one candidate, so larger clones consume more candidates. Remaining clones ≈ remaining candidates / candidates consumed per clone, and time left ≈ remaining candidates / current consumption rate (shown as the estimated time left). From the author's numbers: 586 000 candidates for 25 000 clones is about 23 candidates per clone.
 
+*Measured (eclipse_SDK):* average clone size 41.7 lines (first instance), 2.44 instances per clone, 7.15 candidates consumed per clone.
+
 #### 2e. What is the average number of chunks per file? How can it predict progress during read, chunkify and candidates?
 Read "Chunks per file" from MonitorTool after the chunk step (the author's numbers give about 18 000 000 / 132 000 ≈ 136). All files are stored before chunking starts, so once the files count is known, expected chunks ≈ files × chunks per file (taken from an earlier run or a subset such as eclipse_SDK), and chunk progress = chunks so far / expected chunks. Candidate identification is one aggregation whose time scales with the number of chunks, so a previous run's chunks-per-second rate for that step predicts its duration.
+
+*Measured (eclipse_SDK):* 150 chunks per file (3 394 852 / 22 634), at CHUNKSIZE 20.
 
 ## Future improvements and tricky follow-ups
 
