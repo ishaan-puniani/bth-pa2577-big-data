@@ -21,7 +21,7 @@ PA2577 Big Data Analytics assignment: Code Stream Clone Detector. Task: [assignm
 
 ## Still to do
 
-1. Install the corpus: user uploads the zip to `Data/`, then `bash scripts/install-corpus.sh Data/<file>.zip` (check `df -h` first).
-2. Long run: `bash scripts/run-stream.sh`; record `/timers` values (avg total, time per line, heap) at ~100 / 1 000 / 5 000 / 10 000 files and when it stalls or restarts.
-3. Fill the measurement table under question 3 in the doc and update the answers with what was actually observed.
+1. Corpus installed 2026-12-02 in `qc-volume` (163 589 Java files, 9.7 GB). Backup `Data/QualitasCorpus.zip` (3 410 242 395 bytes) kept, tars deleted.
+2. Long run 19:38-20:09 (stopped by user at 21 461 files, 2 381 clones, heap 212 MB, no stall; final data in `measurements/timers-final.json`). Started (`stream-of-code.yaml`, detached). `scripts/sample-timers.py` (nohup) writes `measurements/samples.csv` every minute and `timers-<N>.json` (full per-file series) at milestones; timers-100/1000/5000 were saved late (at ~5 900 files), so take the milestone values from their series. Record `/timers` values (avg total, time per line, heap) at ~100 / 1 000 / 5 000 / 10 000 files and when it stalls or restarts.
+3. Done at 20 000 files (2026-12-02): question 3 table + chart and the Q1/Q3 answers in the written-answers doc; numbers also in the Q&A doc https://claude.ai/artifact/EQMQvJE2kZz5TDWbP88QHb (checklist + "Measured" lines). `scripts/analyse-timers.py measurements/timers-N.json` recomputes them. If the run later stalls, add that to question 1.
 4. Submit `CodeStreamConsumer.zip` with the doc (question 4 in Documentation/Big-Data-Analytics.org).

@@ -1,0 +1,32 @@
+19:42:07 {'count': 5873, 'avgTotalUs': 21597, 'usPerLine': 107.58, 'last100AvgTotalUs': 48566, 'last100UsPerLine': 275.83, 'last1000AvgTotalUs': 35537, 'heapMB': 70.3, 'clonesSoFar': 218, 'consumerMem': '203.7MiB / 15.62GiB'}
+19:42:07 saved milestone 100
+19:42:07 saved milestone 1000
+19:42:07 saved milestone 5000
+19:43:09 {'count': 7202, 'avgTotalUs': 25776, 'usPerLine': 125.68, 'last100AvgTotalUs': 46532, 'last100UsPerLine': 309.16, 'last1000AvgTotalUs': 45795, 'heapMB': 87.0, 'clonesSoFar': 271, 'consumerMem': '223MiB / 15.62GiB'}
+19:44:10 {'count': 8300, 'avgTotalUs': 29512, 'usPerLine': 145.02, 'last100AvgTotalUs': 47509, 'last100UsPerLine': 258.58, 'last1000AvgTotalUs': 55143, 'heapMB': 107.1, 'clonesSoFar': 397, 'consumerMem': '242.3MiB / 15.62GiB'}
+19:45:11 {'count': 9044, 'avgTotalUs': 33705, 'usPerLine': 166.5, 'last100AvgTotalUs': 69601, 'last100UsPerLine': 393.41, 'last1000AvgTotalUs': 72781, 'heapMB': 106.4, 'clonesSoFar': 458, 'consumerMem': '238.6MiB / 15.62GiB'}
+19:46:12 {'count': 9808, 'avgTotalUs': 37187, 'usPerLine': 183.69, 'last100AvgTotalUs': 57094, 'last100UsPerLine': 263.52, 'last1000AvgTotalUs': 74801, 'heapMB': 108.7, 'clonesSoFar': 569, 'consumerMem': '244.9MiB / 15.62GiB'}
+19:47:13 {'count': 10699, 'avgTotalUs': 39803, 'usPerLine': 196.86, 'last100AvgTotalUs': 79349, 'last100UsPerLine': 433.32, 'last1000AvgTotalUs': 67452, 'heapMB': 110.1, 'clonesSoFar': 629, 'consumerMem': '258.9MiB / 15.62GiB'}
+19:47:13 saved milestone 10000
+19:48:16 {'count': 11470, 'avgTotalUs': 42353, 'usPerLine': 210.41, 'last100AvgTotalUs': 103948, 'last100UsPerLine': 708.34, 'last1000AvgTotalUs': 76174, 'heapMB': 117.5, 'clonesSoFar': 696, 'consumerMem': '262MiB / 15.62GiB'}
+19:49:17 {'count': 12032, 'avgTotalUs': 45523, 'usPerLine': 226.34, 'last100AvgTotalUs': 173091, 'last100UsPerLine': 742.21, 'last1000AvgTotalUs': 98891, 'heapMB': 128.0, 'clonesSoFar': 843, 'consumerMem': '268.5MiB / 15.62GiB'}
+19:50:20 {'count': 12719, 'avgTotalUs': 47774, 'usPerLine': 237.34, 'last100AvgTotalUs': 103093, 'last100UsPerLine': 483.62, 'last1000AvgTotalUs': 98128, 'heapMB': 147.9, 'clonesSoFar': 943, 'consumerMem': '275.5MiB / 15.62GiB'}
+19:51:21 {'count': 13247, 'avgTotalUs': 50919, 'usPerLine': 251.39, 'last100AvgTotalUs': 163049, 'last100UsPerLine': 664.91, 'last1000AvgTotalUs': 110006, 'heapMB': 154.1, 'clonesSoFar': 1101, 'consumerMem': '298.6MiB / 15.62GiB'}
+19:52:29 {'count': 13779, 'avgTotalUs': 53332, 'usPerLine': 262.71, 'last100AvgTotalUs': 131249, 'last100UsPerLine': 547.28, 'last1000AvgTotalUs': 122164, 'heapMB': 154.5, 'clonesSoFar': 1175, 'consumerMem': '295.9MiB / 15.62GiB'}
+19:53:30 {'count': 14393, 'avgTotalUs': 55241, 'usPerLine': 273.43, 'last100AvgTotalUs': 145444, 'last100UsPerLine': 819.59, 'last1000AvgTotalUs': 106682, 'heapMB': 157.2, 'clonesSoFar': 1238, 'consumerMem': '301.9MiB / 15.62GiB'}
+19:54:31 {'count': 15011, 'avgTotalUs': 56983, 'usPerLine': 282.17, 'last100AvgTotalUs': 92723, 'last100UsPerLine': 544.08, 'last1000AvgTotalUs': 97880, 'heapMB': 165.1, 'clonesSoFar': 1286, 'consumerMem': '311.2MiB / 15.62GiB'}
+19:55:33 {'count': 15340, 'avgTotalUs': 59792, 'usPerLine': 296.44, 'last100AvgTotalUs': 383516, 'last100UsPerLine': 1939.89, 'last1000AvgTotalUs': 128856, 'heapMB': 170.5, 'clonesSoFar': 1550, 'consumerMem': '318.1MiB / 15.62GiB'}
+19:56:35 {'count': 15841, 'avgTotalUs': 61923, 'usPerLine': 307.05, 'last100AvgTotalUs': 217420, 'last100UsPerLine': 1006.9, 'last1000AvgTotalUs': 140786, 'heapMB': 175.0, 'clonesSoFar': 1683, 'consumerMem': '313.4MiB / 15.62GiB'}
+19:57:40 {'count': 16359, 'avgTotalUs': 63642, 'usPerLine': 315.57, 'last100AvgTotalUs': 124630, 'last100UsPerLine': 607.18, 'last1000AvgTotalUs': 121799, 'heapMB': 170.3, 'clonesSoFar': 1744, 'consumerMem': '311.5MiB / 15.62GiB'}
+19:58:41 {'count': 16887, 'avgTotalUs': 65219, 'usPerLine': 324.12, 'last100AvgTotalUs': 126435, 'last100UsPerLine': 649.32, 'last1000AvgTotalUs': 115363, 'heapMB': 174.0, 'clonesSoFar': 1846, 'consumerMem': '319.3MiB / 15.62GiB'}
+19:59:42 {'count': 17407, 'avgTotalUs': 66735, 'usPerLine': 330.76, 'last100AvgTotalUs': 109922, 'last100UsPerLine': 491.75, 'last1000AvgTotalUs': 116090, 'heapMB': 183.0, 'clonesSoFar': 1910, 'consumerMem': '330.9MiB / 15.62GiB'}
+20:00:43 {'count': 17950, 'avgTotalUs': 68073, 'usPerLine': 338.33, 'last100AvgTotalUs': 100692, 'last100UsPerLine': 511.08, 'last1000AvgTotalUs': 113374, 'heapMB': 173.0, 'clonesSoFar': 1961, 'consumerMem': '329.5MiB / 15.62GiB'}
+20:01:44 {'count': 18418, 'avgTotalUs': 69623, 'usPerLine': 344.82, 'last100AvgTotalUs': 120438, 'last100UsPerLine': 458.53, 'last1000AvgTotalUs': 119779, 'heapMB': 183.5, 'clonesSoFar': 1988, 'consumerMem': '334MiB / 15.62GiB'}
+20:02:45 {'count': 18848, 'avgTotalUs': 71242, 'usPerLine': 352.18, 'last100AvgTotalUs': 156714, 'last100UsPerLine': 824.25, 'last1000AvgTotalUs': 131488, 'heapMB': 207.5, 'clonesSoFar': 2049, 'consumerMem': '347.5MiB / 15.62GiB'}
+20:03:47 {'count': 19304, 'avgTotalUs': 72687, 'usPerLine': 359.05, 'last100AvgTotalUs': 107324, 'last100UsPerLine': 535.47, 'last1000AvgTotalUs': 134168, 'heapMB': 200.5, 'clonesSoFar': 2085, 'consumerMem': '349.5MiB / 15.62GiB'}
+20:04:48 {'count': 19627, 'avgTotalUs': 74612, 'usPerLine': 368.28, 'last100AvgTotalUs': 278322, 'last100UsPerLine': 1456.42, 'last1000AvgTotalUs': 150540, 'heapMB': 196.4, 'clonesSoFar': 2205, 'consumerMem': '353.5MiB / 15.62GiB'}
+20:05:50 {'count': 20072, 'avgTotalUs': 75966, 'usPerLine': 376.37, 'last100AvgTotalUs': 133485, 'last100UsPerLine': 946.57, 'last1000AvgTotalUs': 150717, 'heapMB': 195.5, 'clonesSoFar': 2267, 'consumerMem': '353.8MiB / 15.62GiB'}
+20:05:50 saved milestone 20000
+20:06:51 {'count': 20568, 'avgTotalUs': 77070, 'usPerLine': 380.97, 'last100AvgTotalUs': 130096, 'last100UsPerLine': 598.17, 'last1000AvgTotalUs': 144139, 'heapMB': 212.9, 'clonesSoFar': 2317, 'consumerMem': '361.8MiB / 15.62GiB'}
+20:07:52 {'count': 21018, 'avgTotalUs': 78304, 'usPerLine': 387.25, 'last100AvgTotalUs': 118875, 'last100UsPerLine': 454.73, 'last1000AvgTotalUs': 128405, 'heapMB': 209.9, 'clonesSoFar': 2347, 'consumerMem': '365.6MiB / 15.62GiB'}
+20:08:53 {'count': 21385, 'avgTotalUs': 79786, 'usPerLine': 394.63, 'last100AvgTotalUs': 131104, 'last100UsPerLine': 767.68, 'last1000AvgTotalUs': 146111, 'heapMB': 222.6, 'clonesSoFar': 2380, 'consumerMem': '373.1MiB / 15.62GiB'}

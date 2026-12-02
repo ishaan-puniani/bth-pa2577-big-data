@@ -1,0 +1,154 @@
+[18:43:54] waiting for upload to finish
+[19:01:40] waiting for upload to finish
+[19:32:10] upload complete: 3410242395 bytes
+ Container bth-pa2577-big-data-cs-generator-1  Stopping
+ Container bth-pa2577-big-data-cs-generator-1  Stopped
+ Container bth-pa2577-big-data-cs-generator-1  Removing
+ Container bth-pa2577-big-data-cs-generator-1  Removed
+ Container bth-pa2577-big-data-cs-consumer-1  Stopping
+ Container bth-pa2577-big-data-cs-consumer-1  Stopped
+ Container bth-pa2577-big-data-cs-consumer-1  Removing
+ Container bth-pa2577-big-data-cs-consumer-1  Removed
+ Network bth-pa2577-big-data_default  Removing
+ Network bth-pa2577-big-data_default  Removed
+Unzipping Data/QualitasCorpus.zip into /workspaces/bth-pa2577-big-data/Data ...
+Archive:  Data/QualitasCorpus.zip
+  inflating: /workspaces/bth-pa2577-big-data/Data/QualitasCorpus-20130901r-pt1.tar  
+  inflating: /workspaces/bth-pa2577-big-data/Data/QualitasCorpus-20130901r-pt2.tar  
+Disk space before install:
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/loop4       32G  9.2G   21G  31% /workspaces
+/dev/loop4       32G  9.2G   21G  31% /var/lib/docker
+Extracting and installing the corpus into qc-volume. This takes a while...
+Running install.pl (log: /Logs/install.log)...
+Number of Java files: 163589
+9.7G	QualitasCorpus-20130901r
+
+Corpus installed in qc-volume.
+You can now delete the tar files to free disk space:  rm /workspaces/bth-pa2577-big-data/Data/*.tar
+Browse the corpus with: docker run -it --rm -v qc-volume:/QualitasCorpus --entrypoint bash corpusgetter
+Run the stream with   : bash scripts/run-stream.sh
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/loop4       32G   19G   11G  64% /workspaces
+[19:38:33] starting full stream
+#1 [internal] load local bake definitions
+#1 reading from stdin 1.11kB done
+#1 DONE 0.0s
+
+#2 [cs-generator internal] load build definition from Dockerfile
+#2 transferring dockerfile: 347B 0.0s done
+#2 DONE 0.1s
+
+#3 [cs-consumer internal] load build definition from Dockerfile
+#3 transferring dockerfile: 194B 0.0s done
+#3 DONE 0.1s
+
+#4 [cs-generator internal] load metadata for docker.io/library/alpine:latest
+#4 ...
+
+#5 [auth] library/node:pull token for registry-1.docker.io
+#5 DONE 0.0s
+
+#6 [auth] library/alpine:pull token for registry-1.docker.io
+#6 DONE 0.0s
+
+#7 [cs-consumer internal] load metadata for docker.io/library/node:18-alpine
+#7 DONE 1.4s
+
+#4 [cs-generator internal] load metadata for docker.io/library/alpine:latest
+#4 DONE 1.4s
+
+#8 [cs-consumer internal] load .dockerignore
+#8 transferring context: 2B done
+#8 DONE 0.0s
+
+#9 [cs-generator internal] load .dockerignore
+#9 transferring context: 2B 0.0s done
+#9 DONE 0.0s
+
+#10 [cs-consumer 1/5] FROM docker.io/library/node:18-alpine@sha256:8d6421d663b4c28fd3ebc498332f249011d118945588d0a35cb9bc4b8ca09d9e
+#10 resolve docker.io/library/node:18-alpine@sha256:8d6421d663b4c28fd3ebc498332f249011d118945588d0a35cb9bc4b8ca09d9e 0.0s done
+#10 DONE 0.0s
+
+#11 [cs-generator 1/6] FROM docker.io/library/alpine:latest@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+#11 resolve docker.io/library/alpine:latest@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf 0.0s done
+#11 DONE 0.0s
+
+#12 [cs-consumer internal] load build context
+#12 transferring context: 438B done
+#12 DONE 0.0s
+
+#13 [cs-generator internal] load build context
+#13 transferring context: 219B done
+#13 DONE 0.0s
+
+#14 [cs-consumer 3/5] WORKDIR /app
+#14 CACHED
+
+#15 [cs-consumer 2/5] RUN npm install -g nodemon
+#15 CACHED
+
+#16 [cs-consumer 4/5] COPY . .
+#16 CACHED
+
+#17 [cs-consumer 5/5] RUN npm install
+#17 CACHED
+
+#18 [cs-generator 4/6] WORKDIR /Scripts
+#18 CACHED
+
+#19 [cs-generator 3/6] RUN mkdir /QualitasCorpus
+#19 CACHED
+
+#20 [cs-generator 5/6] COPY . .
+#20 CACHED
+
+#21 [cs-generator 2/6] RUN apk add --no-cache bash perl coreutils curl
+#21 CACHED
+
+#22 [cs-generator 6/6] RUN sed -i 's/\r$//' *.sh && chmod +x *.sh
+#22 CACHED
+
+#23 [cs-consumer] exporting to image
+#23 exporting layers done
+#23 exporting manifest sha256:507bc3a08b9e35bc0dc4b62535ff0d1c412abf73c81e01026c07f34e595c3038 done
+#23 exporting config sha256:0165e6b220f4d640f1e9a9766cbd4a52e65868339cbe0123cdd6186dcc20d6ba done
+#23 exporting attestation manifest sha256:94c4bf44841475c8728c44b046173aa5fd540ef61ad0e7cd368eae3f076a6776
+#23 exporting attestation manifest sha256:94c4bf44841475c8728c44b046173aa5fd540ef61ad0e7cd368eae3f076a6776 0.0s done
+#23 exporting manifest list sha256:7d2542ec4c38363f33459e990e5d7c6597f9ad1ed4517b279a7add7fe8f95e71 0.0s done
+#23 naming to docker.io/library/csconsumer:latest done
+#23 unpacking to docker.io/library/csconsumer:latest done
+#23 DONE 0.1s
+
+#24 [cs-generator] exporting to image
+#24 exporting layers done
+#24 exporting manifest sha256:32b8d387fdebc34b2869d72fac43f895f31bac65d20d4de4a409b21673e0ffe5 done
+#24 exporting config sha256:de4695e1804313063626b4e4633889f3d7ee588bd1be54cd73a24c69efdc3a2a done
+#24 exporting attestation manifest sha256:9589092dedd3ea809cb7ba4c9832cb1c1195025aa84357cddc8c87ddd5df365a 0.0s done
+#24 exporting manifest list sha256:e885ff4ac300e9a24897a48f8fcccf99fe3d22d2a3391db4e69ab4952493e7c5 0.0s done
+#24 naming to docker.io/library/csgenerator:latest done
+#24 unpacking to docker.io/library/csgenerator:latest done
+#24 DONE 0.1s
+
+#25 [cs-generator] resolving provenance for metadata file
+#25 DONE 0.0s
+
+#26 [cs-consumer] resolving provenance for metadata file
+#26 DONE 0.0s
+ csconsumer  Built
+ csgenerator  Built
+ Network bth-pa2577-big-data_default  Creating
+ Network bth-pa2577-big-data_default  Created
+ Container bth-pa2577-big-data-cs-consumer-1  Creating
+ Container bth-pa2577-big-data-cs-consumer-1  Created
+ Container bth-pa2577-big-data-cs-generator-1  Creating
+ Container bth-pa2577-big-data-cs-generator-1  Created
+ Container bth-pa2577-big-data-cs-consumer-1  Starting
+ Container bth-pa2577-big-data-cs-consumer-1  Started
+ Container bth-pa2577-big-data-cs-generator-1  Starting
+ Container bth-pa2577-big-data-cs-generator-1  Started
+[19:38:37] consumer not responding
+cs-consumer running cs-generator running 
+cs-consumer running cs-generator running 
+cs-consumer running cs-generator running 
+cs-consumer running cs-generator running 
