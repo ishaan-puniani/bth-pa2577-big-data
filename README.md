@@ -1,7 +1,7 @@
 # PA2577-build-something
 
 PA2577 Big Data Analytics assignment: **Working with a Stream of Data** (Code Stream Clone Detector).
-The task description is in [assignment/task.md](assignment/task.md), the background in [assignment/background.md](assignment/background.md).
+The task description is in [assignment2/task.md](assignment2/task.md), the background in [assignment2/background.md](assignment2/background.md).
 The starting code comes from the course material (see [LICENSE](LICENSE)); this repository is meant to be used in **GitHub Codespaces**.
 
 ## What is implemented (`minimal` branch)
@@ -75,6 +75,6 @@ stream-of-code.yaml     generator + consumer with the corpus (qc-volume)
 stream-of-code-test.yaml generator (REPEAT) + consumer, no corpus needed
 Containers/             CorpusGetter, CodeStreamGenerator, CodeStreamConsumer (+ cljdetector for later parts)
 Data/                   put the corpus tar files / zip here (git-ignored)
-assignment/             task description and background
+assignment2/            task description and background
 Documentation/          course documentation
 ```
