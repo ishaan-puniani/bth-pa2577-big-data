@@ -1,10 +1,17 @@
 # Docker Compose for All-At-Once Code Clone Detection
+#
+# Overrides from the shell (defaults in brackets):
+#   SOURCEDIR  [/QualitasCorpus]  e.g. /usr/src/app/test/data or
+#              /QualitasCorpus/QualitasCorpus-20130901r/Systems/eclipse_SDK for a quick run
+#   CHUNKSIZE  [20]
+# MonitorTool web page: port 8081. Samples and status updates are also written to ./monitor-data/
 
 version: "3.8"
 services:
   clone-detector:
     image: cljdetector
-    command: clear 
+    build: ./Containers/cljdetector
+    command: clear
     ports:
       - 8080:3000
     volumes:
@@ -14,8 +21,10 @@ services:
       DBHOST: dbstorage
       SOURCEDIRtest: "/usr/src/app/test/data"
       SOURCEDIReclipse: "/QualitasCorpus/QualitasCorpus-20130901r/Systems/eclipse_SDK"
-      SOURCEDIR: "/QualitasCorpus"
-      CHUNKSIZE: 20
+      SOURCEDIR: ${SOURCEDIR:-/QualitasCorpus}
+      CHUNKSIZE: ${CHUNKSIZE:-20}
+      # Local time for the ts-println / statusUpdates timestamps (the JVM reads TZ; default would be UTC)
+      TZ: ${TZ:-Europe/Stockholm}
 
   dbstorage:
     image: mongo
@@ -28,10 +37,23 @@ services:
     volumes:
       - dbstorage:/data/db
       - dbconfig:/data/configdb
-    
+
+  monitor-tool:
+    image: monitortool
+    build: ./Containers/MonitorTool
+    depends_on:
+      - dbstorage
+    ports:
+      - 8081:3000
+    environment:
+      DBHOST: dbstorage
+      SAMPLE_INTERVAL: ${SAMPLE_INTERVAL:-10}
+    volumes:
+      - ./monitor-data:/data
+
 volumes:
   dbstorage:
   dbconfig:
   qc-volume:
     external: true
-    
+

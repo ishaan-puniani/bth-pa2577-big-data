@@ -9,7 +9,14 @@
 (def source-type #".*\.java")
 
 (defn ts-println [& args]
-  (println (.toString (java.time.LocalDateTime/now)) args))
+  (let [timestamp (.toString (java.time.LocalDateTime/now))]
+    (println timestamp args)
+    ;; Also store the status update in the database (collection statusUpdates) for MonitorTool.
+    ;; A failing write must not stop the clone detection, so errors are only printed.
+    (try
+      (storage/addUpdate! timestamp (string/join " " args))
+      (catch Exception e
+        (println timestamp "Could not store status update:" (.getMessage e))))))
 
 (defn maybe-clear-db [args]
   (when (some #{"CLEAR"} (map string/upper-case args))
@@ -30,8 +37,12 @@
 
 (defn maybe-detect-clones [args]
   (when-not (some #{"NOCLONEID"} (map string/upper-case args))
+    (ts-println "Indexing chunks on chunkHash...")
+    (storage/index-chunks!)
     (ts-println "Identifying Clone Candidates...")
     (storage/identify-candidates!)
+    (ts-println "Indexing candidates on instances.fileName...")
+    (storage/index-candidates!)
     (ts-println "Found" (storage/count-items "candidates") "candidates")
     (ts-println "Expanding Candidates...")
     (expander/expand-clones)))

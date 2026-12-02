@@ -63,15 +63,50 @@ Expected result for the test files (A.java first, then B.java), all in B.java:
 - **The `/` page gets slow**, since it renders every clone and every file name.
 - Remedies: an index from chunk hash to (file, line) so a new file is looked up instead of compared to every file (e.g. in MongoDB, as in the next part of the course), storing files and clones in a database instead of memory, paginating the web pages, and processing files in parallel workers.
 
+## Assignment 3: Implementing Monitoring (cljDetector)
+
+Task: [assignment3/task.md](assignment3/task.md), background: [assignment3/background.md](assignment3/background.md).
+
+| Task | Where |
+|------|-------|
+| `ts-println` also stores timestamp + message via `storage/addUpdate!` (errors are printed, never stop the detector) | [core.clj](Containers/cljdetector/src/cljdetector/core.clj) |
+| `addUpdate!` inserts `{timestamp, message, time}` into the collection `statusUpdates` | [storage.clj](Containers/cljdetector/src/cljdetector/storage/storage.clj) |
+| **MonitorTool** container (Node.js): every `SAMPLE_INTERVAL` s (10) counts `files chunks candidates clones`, prints new `statusUpdates` and one line per sample, computes ms per new unit per interval | [Containers/MonitorTool](Containers/MonitorTool/src/monitor.js) |
+| Trend analysis: time per unit vs. units already processed, linear and exponential least-squares fits compared by R², classified as increasing/decreasing/constant and linear/exponential | [stats.js](Containers/MonitorTool/src/stats.js) |
+| Web page (port **8081**): current counts and rates, trend table, charts of ms/unit vs. units processed and of counts over time, status updates with step durations; JSON at `/api/samples`, `/api/stats`. Samples are also appended to `monitor-data/samples.csv` and `monitor-data/status.log` | [monitor.js](Containers/MonitorTool/src/monitor.js) |
+| MonitorTool added to `all-at-once.yaml` (attaches to `dbstorage`) | [all-at-once.yaml](all-at-once.yaml) |
+
+Candidates are created in one `$out` step and removed one by one during expansion, so "candidates consumed" is tracked as its own series (that is the expansion speed).
+
+Extra on this branch (`assignment3-master`, not in `assignment3-minimal`):
+
+| Change | Why |
+|--------|-----|
+| Index on `chunks.chunkHash` before identifying candidates, index on `candidates.instances.fileName` after the `$out` (new steps "Indexing chunks..." / "Indexing candidates..." in the status updates) | Background notice 3: indexes improve execution time significantly; `get-overlapping-candidates` matches on `instances.fileName` for every candidate |
+| `TZ` (default `Europe/Stockholm`) for the clone-detector container | task.md: the timestamps are off by some hours (the JVM defaults to UTC in the container) |
+
+### Running it in a Codespace
+
+```bash
+SOURCEDIR=/usr/src/app/test/data CHUNKSIZE=5 bash scripts/run-all-at-once.sh                           # smoke test (2 files)
+SOURCEDIR=/QualitasCorpus/QualitasCorpus-20130901r/Systems/eclipse_SDK bash scripts/run-all-at-once.sh  # one system
+bash scripts/run-all-at-once.sh                                                                        # full corpus (hours)
+```
+
+Open port **8081** for MonitorTool. The detector container ends when done; MongoDB and MonitorTool keep running until `Ctrl+C`. Query the database by hand with `docker compose -f all-at-once.yaml exec dbstorage mongosh cloneDetector` (e.g. `db.statusUpdates.find()`). The course author's full run took about 7.5 h (most of it in expansion); Codespaces stop after the idle timeout (30 min by default, at most 4 h in your GitHub settings), so `monitor-data/samples.csv` keeps the data if the Codespace stops. The full corpus needs the `qc-volume` from assignment 2.
+
 ## Repository layout
 
 ```
-.devcontainer/          Codespaces configuration (Docker-in-Docker, Node 18, port 8080)
-scripts/                setup, corpus install and run scripts
+.devcontainer/          Codespaces configuration (Docker-in-Docker, Node 18, ports 8080 and 8081)
+scripts/                setup, corpus install and run scripts (run-all-at-once.sh for assignment 3)
 stream-of-code.yaml     generator + consumer with the corpus (qc-volume)
 stream-of-code-test.yaml generator (REPEAT) + consumer, no corpus needed
-Containers/             CorpusGetter, CodeStreamGenerator, CodeStreamConsumer (+ cljdetector for later parts)
+all-at-once.yaml        cljDetector + MongoDB + MonitorTool (assignment 3)
+Containers/             CorpusGetter, CodeStreamGenerator, CodeStreamConsumer, cljdetector, MonitorTool
 Data/                   put the corpus tar files / zip here (git-ignored)
-assignment/             task description and background
+monitor-data/           MonitorTool samples.csv and status.log (git-ignored)
+assignment/             assignment 2 task description and background
+assignment3/            assignment 3 task description and background
 Documentation/          course documentation
 ```

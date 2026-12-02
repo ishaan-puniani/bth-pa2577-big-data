@@ -73,19 +73,24 @@ Read first: [assignment3/task.md](assignment3/task.md) and [assignment3/backgrou
 ### Where things are
 - `Containers/cljdetector/src/cljdetector/core.clj`: `ts-println` (line ~11), `-main` with steps clear-db, read-files (store files, store chunks), detect-clones (identify candidates, expand), list-clones.
 - `Containers/cljdetector/src/cljdetector/storage/storage.clj`: db `cloneDetector`, `collnames ["files" "chunks" "candidates" "clones"]`, `clear-db!` only clears those (decide whether `statusUpdates` should be cleared too), Monger (`mg`/`mc`) helpers, connection via `DBHOST`.
-- `Containers/cljdetector/Dockerfile`: `FROM clojure`, `lein deps`, `ENTRYPOINT lein run`. Image tag `cljdetector` (`docker build -t cljdetector Containers/cljdetector`; not built by `scripts/codespace-setup.sh` yet).
-- `all-at-once.yaml`: services `clone-detector` (bind-mounts `Containers/cljdetector`, `CHUNKSIZE: 20`, `SOURCEDIR: /QualitasCorpus`; `SOURCEDIRtest` / `SOURCEDIReclipse` are alternatives to swap in) and `dbstorage` (mongo, port 27017). Needs the `qc-volume` with the corpus.
-- Query the db by hand: `docker compose -f all-at-once.yaml exec dbstorage mongosh cloneDetector`.
+- `Containers/cljdetector/Dockerfile`: `FROM clojure`, `lein deps`, `ENTRYPOINT lein run`. Image tag `cljdetector`; built by `all-at-once.yaml` (`build:`) through `scripts/run-all-at-once.sh` (`up --build`).
+- `all-at-once.yaml`: services `clone-detector` (bind-mounts `Containers/cljdetector`, `CHUNKSIZE` default 20, `SOURCEDIR` default `/QualitasCorpus`, `TZ` default `Europe/Stockholm`, all overridable from the shell), `dbstorage` (mongo, port 27017) and `monitor-tool` (port 8081, `./monitor-data` mounted at `/data`). Needs the `qc-volume` (external) even for the smoke test.
+- `Containers/MonitorTool/src/monitor.js` (sampling, status updates, CSV, web page) and `src/stats.js` (linear vs exponential fit, trend classification).
+- Query the db by hand: `docker compose -f all-at-once.yaml exec dbstorage mongosh cloneDetector` (e.g. `db.chunks.getIndexes()` to check the master-only indexes).
 
 ### Running in Codespaces
-- Smoke test on the small data first (point `SOURCEDIR` at the test data or the eclipse_SDK subset), then the full corpus.
-- The course author's full run took about 1 h (chunks) + 20 min (candidates) + 6 h 20 min (expand) on a laptop. Codespaces stop after an idle timeout (default 30 min, configurable in GitHub settings up to 4 h), so check the timeout before a long run and record MonitorTool output as it goes (e.g. to a file in the repo or a mounted volume).
-- Background notice 3: indexes on `chunks.chunkHash` and `candidates.instances.fileName` speed things up significantly.
+- Smoke test: `SOURCEDIR=/usr/src/app/test/data CHUNKSIZE=5 bash scripts/run-all-at-once.sh` (2 files; expect a few clones and status updates on port 8081). Then eclipse_SDK (`SOURCEDIR=/QualitasCorpus/QualitasCorpus-20130901r/Systems/eclipse_SDK`), then the full corpus (`bash scripts/run-all-at-once.sh`).
+- The course author's full run took about 1 h (chunks) + 20 min (candidates) + 6 h 20 min (expand) on a laptop, without indexes. Codespaces stop after an idle timeout (default 30 min, configurable in GitHub settings up to 4 h), so check the timeout before a long run; `monitor-data/samples.csv` and `status.log` keep the data.
+- The user does not want heavy load or Docker on their own machine: run and test only in the Codespace or another VM.
 
 ### Branch rules
 - `assignment3-minimal` (based on `minimal`): implement only what task.md asks for. No extra optimisations (e.g. no added indexes, no algorithm changes); keep the diff against `minimal` small.
 - `assignment3-master` (based on `master`): the same tasks; improvements beyond the task (indexes, parallelisation, better expansion, extra statistics) are allowed, but ask the user first and list them in the README.
 - Same rules as above: work only in the Codespace, push only to `origin`, never to `mickesv/*`.
 
-### Status
-- Not started: only the branch and these notes exist. No assignment 3 docs (written answers / prep Q&A) yet.
+### Status (assignment3-master)
+- Implemented, NOT yet run (written without Docker/Clojure; only bracket balance and MonitorTool syntax + the fit functions were checked):
+  - Same as `assignment3-minimal`: `ts-println` -> `storage/addUpdate!` -> `statusUpdates` `{:timestamp :message :time}` (try/catch, `clear-db!` unchanged); MonitorTool (identical code); `all-at-once.yaml` with `monitor-tool`.
+  - Master-only: `storage/index-chunks!` (`ensure-index` on `chunks.chunkHash`, before candidates) and `storage/index-candidates!` (`instances.fileName`, after the `$out` replaces `candidates`), each announced with `ts-println` so MonitorTool shows their duration; `TZ` env for the detector.
+- To do: 1) smoke test and fix anything that breaks; 2) eclipse_SDK run; 3) full corpus run with MonitorTool, save `monitor-data/`; 4) optionally compare with an `assignment3-minimal` run on the same data (effect of the indexes); 5) assignment 3 docs (answers / prep Q&A) once there are results. Keep the README tables and this section in sync.
+- Known limits: per-interval ms/unit includes idle time of other steps (only the collection that changes in that step is meaningful); the first sample after a `$out` shows all candidates at once; `estimatedDocumentCount` can lag slightly behind during bulk inserts.

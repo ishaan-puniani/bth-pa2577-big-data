@@ -22,6 +22,14 @@
     (doseq [coll collnames]
       (mc/drop db coll))))
 
+(defn addUpdate! [timestamp message]
+  (let [conn (mg/connect {:host hostname})
+        db (mg/get-db conn dbname)
+        collname "statusUpdates"]
+    (mc/insert db collname {:timestamp timestamp
+                            :message message
+                            :time (java.util.Date.)})))
+
 (defn count-items [collname]
   (let [conn (mg/connect {:host hostname})        
         db (mg/get-db conn dbname)]
@@ -51,6 +59,19 @@
         clones-parted (partition-all partition-size clones)]
     (doseq [clone-group clones-parted]
       (mc/insert-batch db collname (map identity clone-group)))))
+
+;; Indexes (background, notice 3): grouping chunks by chunkHash and finding overlapping
+;; candidates by instances.fileName are much faster with these indexes.
+(defn index-chunks! []
+  (let [conn (mg/connect {:host hostname})
+        db (mg/get-db conn dbname)]
+    (mc/ensure-index db "chunks" (array-map :chunkHash 1))))
+
+;; candidates is replaced by $out in identify-candidates!, so this index is created afterwards.
+(defn index-candidates! []
+  (let [conn (mg/connect {:host hostname})
+        db (mg/get-db conn dbname)]
+    (mc/ensure-index db "candidates" (array-map "instances.fileName" 1))))
 
 (defn identify-candidates! []
   (let [conn (mg/connect {:host hostname})        
