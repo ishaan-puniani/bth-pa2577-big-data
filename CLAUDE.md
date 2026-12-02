@@ -30,8 +30,8 @@ PA2577 Big Data Analytics assignment: Code Stream Clone Detector. Task: [assignm
 
 ## Documents (Claude Docs)
 
-- Written answers to the 3 submission questions: https://claude.ai/artifact/Fzq9HsaE71qsWwWvnB2QeH (reasoned from the code; Q3 has an empty measurement table).
-- Submission prep Q&A: **`assignment2/QnA.md`** in the repo is the primary version, tailored to this branch (common questions, branch differences table, this branch's implementation questions, timing, written questions, future improvements). The Claude Doc https://claude.ai/artifact/EQMQvJE2kZz5TDWbP88QHb is an earlier copy with both branches side by side.
+- Written answers to the 3 submission questions: https://claude.ai/artifact/Fzq9HsaE71qsWwWvnB2QeH (Q1 and Q3 updated with the measured run; Q3 has the measurement table and a time-per-line chart).
+- Submission prep Q&A: **`assignment2/QnA.md`** in the repo is the primary version, tailored to this branch (common questions, branch differences table, this branch's implementation questions, timing, written questions, future improvements). The Claude Doc https://claude.ai/artifact/EQMQvJE2kZz5TDWbP88QHb is an earlier copy with both branches side by side (has a discussion checklist and the measured numbers too).
 - When code or measured results change, update `assignment2/QnA.md` in the same commit (and the other branch's copy if a shared answer changes).
 - If this session has the Claude Docs tools, edit the docs in place too. If not, give the user the updated text to paste, naming the section.
 
