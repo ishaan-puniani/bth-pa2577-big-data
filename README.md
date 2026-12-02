@@ -1,7 +1,7 @@
 # PA2577-build-something
 
 PA2577 Big Data Analytics assignment: **Working with a Stream of Data** (Code Stream Clone Detector).
-The task description is in [assignment/task.md](assignment/task.md), the background in [assignment/background.md](assignment/background.md).
+The task description is in [assignment2/task.md](assignment2/task.md), the background in [assignment2/background.md](assignment2/background.md).
 The starting code comes from the course material (see [LICENSE](LICENSE)); this repository is meant to be used in **GitHub Codespaces**.
 
 ## What is implemented
@@ -106,7 +106,7 @@ all-at-once.yaml        cljDetector + MongoDB + MonitorTool (assignment 3)
 Containers/             CorpusGetter, CodeStreamGenerator, CodeStreamConsumer, cljdetector, MonitorTool
 Data/                   put the corpus tar files / zip here (git-ignored)
 monitor-data/           MonitorTool samples.csv and status.log (git-ignored)
-assignment/             assignment 2 task description and background
+assignment2/            assignment 2 task description and background
 assignment3/            assignment 3 task description and background
 Documentation/          course documentation
 ```
