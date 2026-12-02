@@ -10,6 +10,19 @@ The course material says to be prepared to answer questions about four things: y
 - Before the session, run `bash scripts/run-test-stream.sh` on this branch and have `/` and `/timers` open (port 8080), so you can show results instead of describing them.
 - Compare with the untouched course code: `git diff original <this branch> -- Containers/CodeStreamConsumer`.
 
+## Be prepared to discuss
+
+The course says: *Be prepared to answer questions about your implementation of the CloneDetector, your implementation's ability to accurately identify clones, timing statistics and what they may imply, and possible future improvements.* For each, the point to make and what to have on screen. The details are in the sections below.
+
+| Topic | Be ready to say | Have open |
+| --- | --- | --- |
+| Your implementation of the CloneDetector | The pipeline: preprocess, chunk, filter, expand, consolidate, store. What `#filterCloneCandidates` (`Map` index of the compared file's chunks), `#expandCloneCandidates` and `#consolidateClones` do, and why `matchDetect()` and `Clone.isNext()` were changed. | `CloneDetector.js`, `Clone.js` |
+| Its ability to accurately identify clones | A then B gives exactly the four clones in B.java: 1-12 → A:24, 4-10 → A:15, 50-56 → A:41, 60-73 → A:60. Limits: only type 1 clones, no clones inside one file, nothing shorter than CHUNKSIZE (5) lines, a file sent twice is reported as a clone of itself. | `scripts/run-test-stream.sh` and the `/` page |
+| Timing statistics and what they may imply | In the corpus run, time per line rose from 27 µs (first 1 000 files) to 792 µs (files 19 001-20 000), about 30 times, roughly linearly; heap grew from 15 MB to about 200 MB. Each new file is compared with every stored file, so the cost per file grows with the number of files and the total quadratically. CPU time was the first limit, not memory. | `/timers` charts, `measurements/samples.csv`, the table under "What did you measure in the long run?" |
+| Possible future improvements | In order, with the gain: a global chunk-hash dictionary (cost per file independent of stored files), a database instead of memory (bounded memory, survives restarts), a queue with back-pressure, paginated pages. | "Future improvements" below |
+
+Practise the follow-ups too: why a fix works, what it costs, and what still breaks at scale.
+
 ## Branch differences
 
 `minimal` changes only what the TODOs ask for. `master` adds fixes for accuracy, speed and robustness. Know which column is yours.
