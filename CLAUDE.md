@@ -7,6 +7,12 @@ PA2577 Big Data Analytics assignment: Code Stream Clone Detector. Task: [assignm
 - Work only in this GitHub Codespace. Run everything here (Docker-in-Docker), not on the user's local machine.
 - Push only to `origin` (github.com/ishaan-puniani/bth-pa2577-big-data). Never push to, open PRs on, or add as a remote any `github.com/mickesv/*` repo (BigDataAnalytics, ProvisioningDeployment). The course repo was only the starting point; this repo is detached from it.
 - Keep LF line endings in scripts (`.gitattributes` enforces it).
+- **Always keep the Q&A files up to date.** `assignment2/QnA.md` (assignment 2: CodeStreamConsumer/Generator) and, on the assignment3 branches, `assignment3/QnA.md` (assignment 3: cljDetector/MonitorTool) are the user's exam preparation for this branch. In the **same commit** as any change to code, configuration, scripts or measured results:
+  - update every answer that the change affects (including the "Branch differences" table and file/line references);
+  - add questions and answers for new features, fixes or design decisions (what was changed, why, and the trade-off);
+  - replace "expected" answers with observed numbers once runs are done (counts, times, trends, when something stalled or failed);
+  - add any question the user asks about the assignment that the file does not answer yet, with the answer given.
+  - Before finishing a task, re-read the affected QnA.md sections and check that nothing contradicts the code on this branch. If an answer shared with the other branch changes, tell the user that the other branch's QnA.md needs the same update.
 
 ## Branches
 
@@ -49,8 +55,8 @@ PA2577 Big Data Analytics assignment: Code Stream Clone Detector. Task: [assignm
 
 When the code or measured results change:
 1. Re-test A/B: `DELAY=0 REPEAT_COUNT=1 bash scripts/run-test-stream.sh`, check `/` on port 8080.
-2. Update the README results table, this file, and the affected sections of both docs (prep doc: "Branch differences" table and the branch's Q&A section; written answers: Q1-Q3).
-3. After the long run, fill the Q3 measurement table in the written answers doc and replace "expected" wording in both docs with what was observed (file counts, times, heap, when it stalled).
+2. Update `assignment2/QnA.md` first (see the Q&A rule above), then the README results table, this file, and, if the Claude Docs tools are available, the affected sections of both docs (prep doc: "Branch differences" table and the branch's Q&A section; written answers: Q1-Q3).
+3. After the long run, replace "expected" wording with what was observed (file counts, times, heap, when it stalled) in `assignment2/QnA.md` and fill the Q3 measurement table in the written answers doc.
 4. Rebuild `CodeStreamConsumer.zip` (without node_modules).
 
 ## Still to do
