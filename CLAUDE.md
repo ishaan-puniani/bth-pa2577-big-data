@@ -25,8 +25,9 @@ PA2577 Big Data Analytics assignment: Code Stream Clone Detector. Task: [assignm
 ## Documents (Claude Docs)
 
 - Written answers to the 3 submission questions: https://claude.ai/artifact/Fzq9HsaE71qsWwWvnB2QeH (reasoned from the code; Q3 has an empty measurement table).
-- Submission prep Q&A (oral/written), with separate minimal and master sections: https://claude.ai/artifact/EQMQvJE2kZz5TDWbP88QHb
-- If this session has the Claude Docs tools, edit these docs in place. If not, give the user the updated text to paste, naming the section.
+- Submission prep Q&A: **`assignment/QnA.md`** in the repo is the primary version, tailored to this branch (common questions, branch differences table, this branch's implementation questions, timing, written questions, future improvements). The Claude Doc https://claude.ai/artifact/EQMQvJE2kZz5TDWbP88QHb is an earlier copy with both branches side by side.
+- When code or measured results change, update `assignment/QnA.md` in the same commit (and the other branch's copy if a shared answer changes).
+- If this session has the Claude Docs tools, edit the docs in place too. If not, give the user the updated text to paste, naming the section.
 
 ## Answering questions about the assignment
 
