@@ -7,9 +7,10 @@
   },
   // 4 cores / 16 GB RAM is recommended: the consumer keeps every file in memory.
   "hostRequirements": { "cpus": 4 },
-  "forwardPorts": [8080],
+  "forwardPorts": [8080, 8081],
   "portsAttributes": {
-    "8080": { "label": "CodeStream Consumer", "onAutoForward": "notify" }
+    "8080": { "label": "CodeStream Consumer", "onAutoForward": "notify" },
+    "8081": { "label": "MonitorTool (assignment 3)", "onAutoForward": "notify" }
   },
   "postCreateCommand": "bash scripts/codespace-setup.sh",
   "customizations": {

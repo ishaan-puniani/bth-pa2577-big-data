@@ -74,12 +74,14 @@ Read first: [assignment3/task.md](assignment3/task.md) and [assignment3/backgrou
 ### Where things are
 - `Containers/cljdetector/src/cljdetector/core.clj`: `ts-println` (line ~11), `-main` with steps clear-db, read-files (store files, store chunks), detect-clones (identify candidates, expand), list-clones.
 - `Containers/cljdetector/src/cljdetector/storage/storage.clj`: db `cloneDetector`, `collnames ["files" "chunks" "candidates" "clones"]`, `clear-db!` only clears those (decide whether `statusUpdates` should be cleared too), Monger (`mg`/`mc`) helpers, connection via `DBHOST`.
-- `Containers/cljdetector/Dockerfile`: `FROM clojure`, `lein deps`, `ENTRYPOINT lein run`. Image tag `cljdetector` (`docker build -t cljdetector Containers/cljdetector`; not built by `scripts/codespace-setup.sh` yet).
-- `all-at-once.yaml`: services `clone-detector` (bind-mounts `Containers/cljdetector`, `CHUNKSIZE: 20`, `SOURCEDIR: /QualitasCorpus`; `SOURCEDIRtest` / `SOURCEDIReclipse` are alternatives to swap in) and `dbstorage` (mongo, port 27017). Needs the `qc-volume` with the corpus.
+- `Containers/cljdetector/Dockerfile`: `FROM clojure`, `lein deps`, `ENTRYPOINT lein run`. Image tag `cljdetector`; built by `all-at-once.yaml` (`build:`) through `scripts/run-all-at-once.sh` (`up --build`).
+- `all-at-once.yaml`: services `clone-detector` (bind-mounts `Containers/cljdetector`, `CHUNKSIZE` default 20, `SOURCEDIR` default `/QualitasCorpus`, both overridable from the shell), `dbstorage` (mongo, port 27017) and `monitor-tool` (port 8081, `./monitor-data` mounted at `/data`). Needs the `qc-volume` (external) even for the smoke test.
+- `Containers/MonitorTool/src/monitor.js` (sampling, status updates, CSV, web page) and `src/stats.js` (linear vs exponential fit, trend classification).
 - Query the db by hand: `docker compose -f all-at-once.yaml exec dbstorage mongosh cloneDetector`.
 
 ### Running in Codespaces
-- Smoke test on the small data first (point `SOURCEDIR` at the test data or the eclipse_SDK subset), then the full corpus.
+- Smoke test: `SOURCEDIR=/usr/src/app/test/data CHUNKSIZE=5 bash scripts/run-all-at-once.sh` (2 files; expect a few clones and status updates on port 8081). Then eclipse_SDK (`SOURCEDIR=/QualitasCorpus/QualitasCorpus-20130901r/Systems/eclipse_SDK`), then the full corpus (`bash scripts/run-all-at-once.sh`).
+- The user does not want heavy load or Docker on their own machine: run and test only in the Codespace or another VM.
 - The course author's full run took about 1 h (chunks) + 20 min (candidates) + 6 h 20 min (expand) on a laptop. Codespaces stop after an idle timeout (default 30 min, configurable in GitHub settings up to 4 h), so check the timeout before a long run and record MonitorTool output as it goes (e.g. to a file in the repo or a mounted volume).
 - Background notice 3: indexes on `chunks.chunkHash` and `candidates.instances.fileName` speed things up significantly.
 
@@ -88,5 +90,11 @@ Read first: [assignment3/task.md](assignment3/task.md) and [assignment3/backgrou
 - `assignment3-master` (based on `master`): the same tasks; improvements beyond the task (indexes, parallelisation, better expansion, extra statistics) are allowed, but ask the user first and list them in the README.
 - Same rules as above: work only in the Codespace, push only to `origin`, never to `mickesv/*`.
 
-### Status
-- Not started: only the branch and these notes exist. No assignment 3 docs (written answers / prep Q&A) yet.
+### Status (assignment3-minimal)
+- Implemented, NOT yet run (written without Docker/Clojure; only bracket balance and MonitorTool syntax + the fit functions were checked):
+  - `core.clj` `ts-println`: prints as before, then `storage/addUpdate!` with the timestamp string and the args joined by spaces, inside try/catch.
+  - `storage.clj` `addUpdate!`: `mc/insert` into `statusUpdates` `{:timestamp <LocalDateTime string> :message <string> :time <java.util.Date>}` (new connection per call, same style as the other functions). `clear-db!` is unchanged, so `statusUpdates` from earlier runs remain.
+  - MonitorTool (Node 18, express, mongodb 6): `estimatedDocumentCount` per collection every `SAMPLE_INTERVAL` s; `statusUpdates` polled by `_id`; per interval delta and ms/unit; series: files, chunks, candidates created, candidates consumed (expansion), clones; trend = relative change of linear fit over the x range (>10%), shape = exponential if R² (on y) beats linear by >0.05; web page on 8081; `monitor-data/samples.csv` + `status.log`.
+  - `all-at-once.yaml`: `monitor-tool` service, `build:` for clone-detector, `SOURCEDIR`/`CHUNKSIZE`/`SAMPLE_INTERVAL` overridable.
+- To do: 1) smoke test and fix anything that breaks; 2) eclipse_SDK run; 3) full corpus run with MonitorTool, save `monitor-data/`; 4) assignment 3 docs (answers / prep Q&A) once there are results. Keep the README table and this section in sync.
+- Known limits: per-interval ms/unit includes idle time of other steps (only the collection that changes in that step is meaningful); the first sample after a `$out` shows all candidates at once; `estimatedDocumentCount` can lag slightly behind during bulk inserts.

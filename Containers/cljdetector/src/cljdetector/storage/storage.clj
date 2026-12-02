@@ -22,6 +22,14 @@
     (doseq [coll collnames]
       (mc/drop db coll))))
 
+(defn addUpdate! [timestamp message]
+  (let [conn (mg/connect {:host hostname})
+        db (mg/get-db conn dbname)
+        collname "statusUpdates"]
+    (mc/insert db collname {:timestamp timestamp
+                            :message message
+                            :time (java.util.Date.)})))
+
 (defn count-items [collname]
   (let [conn (mg/connect {:host hostname})        
         db (mg/get-db conn dbname)]
