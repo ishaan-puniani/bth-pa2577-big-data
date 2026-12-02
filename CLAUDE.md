@@ -57,3 +57,35 @@ When the code or measured results change:
 2. Long run: `bash scripts/run-stream.sh`; record `/timers` values (avg total, time per line, heap) at ~100 / 1 000 / 5 000 / 10 000 files and when it stalls or restarts.
 3. Fill the measurement table under question 3 in the doc and update the answers with what was actually observed.
 4. Submit `CodeStreamConsumer.zip` with the doc (question 4 in Documentation/Big-Data-Analytics.org).
+
+## Assignment 3: Implementing Monitoring (cljDetector)
+
+Read first: [assignment3/task.md](assignment3/task.md) and [assignment3/background.md](assignment3/background.md) (the hashing / all-at-once / MapReduce design and the "beer" expansion algorithm).
+
+### Tasks (from task.md)
+1. `cljdetector.core/ts-println` also stores the timestamp + message in the database through a new `storage/addUpdate!`, which writes to the new collection `statusUpdates`.
+2. New container **MonitorTool** (any language) that watches the database and regularly reports the counts of `files chunks candidates clones` and any new `statusUpdates`.
+3. Sample those counts regularly and compute processing-time statistics per interval, to answer: does the time to create a new unit (chunk, candidate, clone) increase or decrease with the number of already processed units, and is the change linear or exponential?
+4. Visualise the statistics (terminal or a tiny web app; graphs help).
+5. Add MonitorTool to `all-at-once.yaml` so it starts with cljDetector and attaches to the database.
+6. Run `all-at-once.yaml` on the full Qualitas Corpus and collect statistics with MonitorTool.
+
+### Where things are
+- `Containers/cljdetector/src/cljdetector/core.clj`: `ts-println` (line ~11), `-main` with steps clear-db, read-files (store files, store chunks), detect-clones (identify candidates, expand), list-clones.
+- `Containers/cljdetector/src/cljdetector/storage/storage.clj`: db `cloneDetector`, `collnames ["files" "chunks" "candidates" "clones"]`, `clear-db!` only clears those (decide whether `statusUpdates` should be cleared too), Monger (`mg`/`mc`) helpers, connection via `DBHOST`.
+- `Containers/cljdetector/Dockerfile`: `FROM clojure`, `lein deps`, `ENTRYPOINT lein run`. Image tag `cljdetector` (`docker build -t cljdetector Containers/cljdetector`; not built by `scripts/codespace-setup.sh` yet).
+- `all-at-once.yaml`: services `clone-detector` (bind-mounts `Containers/cljdetector`, `CHUNKSIZE: 20`, `SOURCEDIR: /QualitasCorpus`; `SOURCEDIRtest` / `SOURCEDIReclipse` are alternatives to swap in) and `dbstorage` (mongo, port 27017). Needs the `qc-volume` with the corpus.
+- Query the db by hand: `docker compose -f all-at-once.yaml exec dbstorage mongosh cloneDetector`.
+
+### Running in Codespaces
+- Smoke test on the small data first (point `SOURCEDIR` at the test data or the eclipse_SDK subset), then the full corpus.
+- The course author's full run took about 1 h (chunks) + 20 min (candidates) + 6 h 20 min (expand) on a laptop. Codespaces stop after an idle timeout (default 30 min, configurable in GitHub settings up to 4 h), so check the timeout before a long run and record MonitorTool output as it goes (e.g. to a file in the repo or a mounted volume).
+- Background notice 3: indexes on `chunks.chunkHash` and `candidates.instances.fileName` speed things up significantly.
+
+### Branch rules
+- `assignment3-minimal` (based on `minimal`): implement only what task.md asks for. No extra optimisations (e.g. no added indexes, no algorithm changes); keep the diff against `minimal` small.
+- `assignment3-master` (based on `master`): the same tasks; improvements beyond the task (indexes, parallelisation, better expansion, extra statistics) are allowed, but ask the user first and list them in the README.
+- Same rules as above: work only in the Codespace, push only to `origin`, never to `mickesv/*`.
+
+### Status
+- Not started: only the branch and these notes exist. No assignment 3 docs (written answers / prep Q&A) yet.
