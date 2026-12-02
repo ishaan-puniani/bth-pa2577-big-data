@@ -127,7 +127,7 @@ Only slightly. One record is about a dozen numbers and a file name, so 100 000 f
 - Heap grows steadily; near the limit, garbage collection takes more and more time, the curve gets steeper, and finally the app stalls or crashes and restarts (the charts reset).
 
 #### Q: How does this differ between the branches?
-The shape is the same, because both compare against every stored file. On `minimal` each file pair costs c × m × CHUNKSIZE line comparisons, so the curve rises steeply early. On `master` each pair costs about c + m, so the slope is much lower; memory is then more likely than CPU time to be the limit.
+The shape is the same, because both compare against every stored file. On `minimal` each file pair costs c × m × CHUNKSIZE line comparisons, so the curve rises steeply early. On `master` each pair costs about c + m, so the slope is much lower. Even so, the measured run on `master` was limited by CPU time first: after 20 000 files each file took about 150 ms, with only about 200 MB of heap. `minimal` would hit that limit even sooner.
 
 #### Q: What does the timer not measure?
 Time a file spends waiting. The consumer answers the POST before processing, and processing blocks the event loop, so requests queue up without that delay showing in `total`.
@@ -139,7 +139,7 @@ Replace the expected behaviour with what you saw in your long run.
 #### 1. Can you process the entire Qualitas Corpus? If not, why does the consumer hang, and how would you fix it?
 No. Everything is kept in memory: every file's contents and chunks in `FileStorage`, and every clone in `CloneStorage`. Each new file is also compared with every stored file. The heap fills, garbage collection slows everything to a crawl, and the app finally crashes and restarts. Fixes: keep files and clones in a database, store only chunk hashes with their locations, use a hash dictionary so a new file only looks up its own chunks, add back-pressure or a queue, and paginate the pages.
 - *minimal:* CPU time grows steeply first; the app gets very slow well before memory runs out.
-- *master:* matching is cheaper, so memory is the main limit, but the cause is the same.
+- *master:* matching is cheaper, but still against every stored file. Its measured run hit CPU time first (about 150 ms per file at 20 000 files, heap only about 200 MB); memory would follow.
 
 #### 2. Comparing two chunks takes CHUNKSIZE line comparisons. How can you reduce that?
 Hash each chunk once (for example MD5 of its lines) and compare one hash instead of CHUNKSIZE lines. Better, put the hashes in a dictionary from hash to locations: a new file then needs one lookup per chunk and no pairwise comparisons. A rolling hash computes consecutive chunk hashes cheaply, and an early exit in `#chunkMatch()` (missing on both branches) would be a cheap first step.
