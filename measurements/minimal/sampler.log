@@ -1,0 +1,22 @@
+20:52:15 consumer not responding: [Errno 104] Connection reset by peer
+20:53:15 {'count': 295, 'avgTotalUs': 338, 'usPerLine': 1.92, 'last100AvgTotalUs': 348, 'last100UsPerLine': 1.77, 'last1000AvgTotalUs': 338, 'heapMB': 16.9, 'clonesSoFar': 8, 'consumerMem': '73.08MiB / 15.62GiB'}
+20:53:15 saved milestone 100
+20:54:16 {'count': 1706, 'avgTotalUs': 993, 'usPerLine': 5.27, 'last100AvgTotalUs': 2521, 'last100UsPerLine': 15.28, 'last1000AvgTotalUs': 1365, 'heapMB': 55.8, 'clonesSoFar': 35, 'consumerMem': '125.7MiB / 15.62GiB'}
+20:54:16 saved milestone 1000
+20:55:17 {'count': 3553, 'avgTotalUs': 2066, 'usPerLine': 10.16, 'last100AvgTotalUs': 3212, 'last100UsPerLine': 8.07, 'last1000AvgTotalUs': 3486, 'heapMB': 87.7, 'clonesSoFar': 90, 'consumerMem': '172MiB / 15.62GiB'}
+20:56:18 {'count': 5515, 'avgTotalUs': 3317, 'usPerLine': 16.6, 'last100AvgTotalUs': 4591, 'last100UsPerLine': 17.3, 'last1000AvgTotalUs': 5487, 'heapMB': 130.9, 'clonesSoFar': 191, 'consumerMem': '222.3MiB / 15.62GiB'}
+20:56:18 saved milestone 5000
+20:57:20 {'count': 7427, 'avgTotalUs': 4898, 'usPerLine': 24.52, 'last100AvgTotalUs': 5347, 'last100UsPerLine': 35.04, 'last1000AvgTotalUs': 11265, 'heapMB': 165.5, 'clonesSoFar': 366, 'consumerMem': '268.5MiB / 15.62GiB'}
+20:58:21 {'count': 9217, 'avgTotalUs': 6230, 'usPerLine': 30.95, 'last100AvgTotalUs': 15816, 'last100UsPerLine': 83.12, 'last1000AvgTotalUs': 11643, 'heapMB': 204.9, 'clonesSoFar': 503, 'consumerMem': '314.9MiB / 15.62GiB'}
+20:59:22 {'count': 10951, 'avgTotalUs': 7358, 'usPerLine': 36.32, 'last100AvgTotalUs': 19558, 'last100UsPerLine': 93.68, 'last1000AvgTotalUs': 15429, 'heapMB': 234.9, 'clonesSoFar': 657, 'consumerMem': '359.3MiB / 15.62GiB'}
+20:59:22 saved milestone 10000
+21:00:23 {'count': 12688, 'avgTotalUs': 8235, 'usPerLine': 40.65, 'last100AvgTotalUs': 25457, 'last100UsPerLine': 123.23, 'last1000AvgTotalUs': 14854, 'heapMB': 275.3, 'clonesSoFar': 778, 'consumerMem': '401.5MiB / 15.62GiB'}
+21:01:24 {'count': 14348, 'avgTotalUs': 9016, 'usPerLine': 44.5, 'last100AvgTotalUs': 11971, 'last100UsPerLine': 55.85, 'last1000AvgTotalUs': 13030, 'heapMB': 306.3, 'clonesSoFar': 962, 'consumerMem': '442.3MiB / 15.62GiB'}
+21:02:26 {'count': 15771, 'avgTotalUs': 10082, 'usPerLine': 49.22, 'last100AvgTotalUs': 47456, 'last100UsPerLine': 197.56, 'last1000AvgTotalUs': 23653, 'heapMB': 331.8, 'clonesSoFar': 1085, 'consumerMem': '480MiB / 15.62GiB'}
+21:02:26 saved snapshot at 10 min
+21:02:26 saved milestone 15000
+21:03:27 {'count': 17200, 'avgTotalUs': 11131, 'usPerLine': 53.93, 'last100AvgTotalUs': 83147, 'last100UsPerLine': 331.45, 'last1000AvgTotalUs': 23815, 'heapMB': 378.3, 'clonesSoFar': 1237, 'consumerMem': '519.1MiB / 15.62GiB'}
+21:04:34 {'count': 18426, 'avgTotalUs': 12221, 'usPerLine': 59.44, 'last100AvgTotalUs': 14768, 'last100UsPerLine': 85.1, 'last1000AvgTotalUs': 27097, 'heapMB': 387.3, 'clonesSoFar': 1457, 'consumerMem': '549.3MiB / 15.62GiB'}
+21:05:35 {'count': 19635, 'avgTotalUs': 13244, 'usPerLine': 64.47, 'last100AvgTotalUs': 62669, 'last100UsPerLine': 303.2, 'last1000AvgTotalUs': 29771, 'heapMB': 410.0, 'clonesSoFar': 1583, 'consumerMem': '577.3MiB / 15.62GiB'}
+21:06:36 {'count': 20719, 'avgTotalUs': 14479, 'usPerLine': 70.45, 'last100AvgTotalUs': 175817, 'last100UsPerLine': 718.0, 'last1000AvgTotalUs': 38268, 'heapMB': 430.5, 'clonesSoFar': 1725, 'consumerMem': '602.9MiB / 15.62GiB'}
+21:06:36 saved milestone 20000
