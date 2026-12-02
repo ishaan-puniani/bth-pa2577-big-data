@@ -28,7 +28,9 @@ PA2577 Big Data Analytics assignment: Code Stream Clone Detector. Task: [assignm
 - Expected A/B result on this branch (logic check, not yet in Docker): clones in B.java at lines 1-12 -> A:24, 4-10 -> A:27, 50-56 -> A:41, 60-73 -> A:60. The 4-10 -> A:27 (instead of A:15) comes from the provided `Clone.isNext()` only checking source lines.
 - On `master` (not this branch) the Docker test was verified 2026-12-02 (`REPEAT_COUNT=3`): 6 files gave 26 clones, ~31 µs/line.
 - `CodeStreamConsumer.zip` (repo root, gitignored) built from `Containers/CodeStreamConsumer` without node_modules. Rebuild it if the code changes.
-- Written answers to the three questions: Claude Doc https://claude.ai/artifact/Fzq9HsaE71qsWwWvnB2QeH (reasoned from the code, not yet measured).
+- Written answers to the three questions: Claude Doc https://claude.ai/artifact/Fzq9HsaE71qsWwWvnB2QeH (its Q1/Q3 numbers are from master's run; replace them with this branch's numbers from `assignment2/submission-measurements.md`).
+- Measured run of this branch (2026-12-02 20:52-21:07, `scripts/run-stream.sh -d` + `OUT_DIR=measurements/minimal python3 scripts/sample-timers.py`), stopped at 20 859 files after 14.4 min, no stall, no restart. Last 1 000 files: 0.6 ms/file (3.0 µs/line) at 1 000, 7.0 ms at 5 000, 10.1 ms at 10 000, 26.8 ms (134 µs/line) at 20 000; heap 421 MB at 20 000 (~22 KB/file -> ~3.5 GB for the corpus vs 4 144 MB V8 limit); 1 615 clones at 20 000; linear fit +1.6 ms per 1 000 files -> ~5.8 h for the remaining files; slowest file CssParser.java 3 780 lines 15.6 s. Consumer busy only 35% of the time (generator-bound). Results: `assignment2/submission-measurements.md`, data in `measurements/minimal/` (JSON files over 5 MB not committed).
+- Finding: minimal was 5-9x faster than master's run (master 27 -> 792 µs/line, 152 ms/file at 20 000). Cause: 87.6% of files have 0 chunks on both branches, because the course regex `closeMultiLineComment` (`CloneDetector.js:5`) is tested on the untrimmed line, so an indented ` */` never closes a comment. With c = 0, minimal's c x m loop costs nothing, while master builds a `Map` of each stored file's chunks anyway. The regex is left unchanged (not a TODO).
 
 ## Documents (Claude Docs)
 
@@ -61,7 +63,7 @@ When the code or measured results change:
 
 ## Still to do
 
-1. Install the corpus: user uploads the zip to `Data/`, then `bash scripts/install-corpus.sh Data/<file>.zip` (check `df -h` first).
-2. Long run: `bash scripts/run-stream.sh`; record `/timers` values (avg total, time per line, heap) at ~100 / 1 000 / 5 000 / 10 000 files and when it stalls or restarts.
-3. Fill the measurement table under question 3 in the doc and update the answers with what was actually observed.
+1. ~~Install the corpus~~ done (163 589 Java files in `qc-volume`).
+2. ~~Long run~~ done 2026-12-02 (see "Already done").
+3. Fill the measurement table under question 3 in the written-answers doc with this branch's numbers (`assignment2/submission-measurements.md`) and use its filled-in sentences for Q1 and Q3.
 4. Submit `CodeStreamConsumer.zip` with the doc (question 4 in Documentation/Big-Data-Analytics.org).
