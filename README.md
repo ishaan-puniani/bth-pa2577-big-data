@@ -79,6 +79,8 @@ Task: [assignment3/task.md](assignment3/task.md), background: [assignment3/backg
 | Web page (port **8081**): current counts and rates, trend table, charts of ms/unit vs. units processed and of counts over time, status updates with step durations; JSON at `/api/samples`, `/api/stats`. Samples are also appended to `monitor-data/samples.csv` and `monitor-data/status.log` | [monitor.js](Containers/MonitorTool/src/monitor.js) |
 | MonitorTool added to `all-at-once.yaml` (attaches to `dbstorage`) | [all-at-once.yaml](all-at-once.yaml) |
 
+Submission draft with the measured full-corpus run: [assignment3/submission.md](assignment3/submission.md) (data in `measurements/assignment3-minimal/`).
+
 Candidates are created in one `$out` step and removed one by one during expansion, so "candidates consumed" is tracked as its own series (that is the expansion speed).
 
 ### Running it in a Codespace
