@@ -1,0 +1,18 @@
+time="2026-12-05T17:40:19Z" level=warning msg="/workspaces/bth-pa2577-big-data/all-at-once.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+{
+  counts: {
+    files: 162896,
+    chunks: 18211863,
+    candidates: 473,
+    clones: 24946
+  },
+  cloneStats: [
+    {
+      _id: null,
+      clones: 24963,
+      avgInstances: 2.9108680847654527,
+      avgLines: 52.23779193205945,
+      maxLines: Long('5303')
+    }
+  ]
+}

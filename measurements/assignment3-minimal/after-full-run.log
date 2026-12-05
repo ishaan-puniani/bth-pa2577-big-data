@@ -1,0 +1,39 @@
+[10:52:22] waiting for full run (a3-clone-detector-noread)
+--- restarted 16:38:54 after Codespace stop; expansion resumed as a3-expand-resume
+[16:38:54] waiting for resumed expansion (a3-expand-resume)
+[17:39:58] expansion ended: exit 0
+[17:40:19] full run data saved
+time="2026-12-05T17:40:19Z" level=warning msg="/workspaces/bth-pa2577-big-data/all-at-once.yaml: the attribute `version` is obsolete, it will be ignored, please remove it to avoid potential confusion"
+{
+  counts: {
+    files: 162896,
+    chunks: 18211863,
+    candidates: 473,
+    clones: 24946
+  },
+  cloneStats: [
+    {
+      _id: null,
+      clones: 24963,
+      avgInstances: 2.9108680847654527,
+      avgLines: 52.23779193205945,
+      maxLines: Long('5303')
+    }
+  ]
+}
+ Container bth-pa2577-big-data-dbstorage-1  Stopped
+[17:40:30] starting eclipse_SDK in project a3eclipse
+ Container a3eclipse-monitor-tool-1  Started
+[17:54:43] eclipse_SDK ended: exit 0
+[17:55:03] eclipse_SDK data saved
+2026-12-05T17:40:33.719355137	Clearing database...
+2026-12-05T17:40:33.929915447	Reading and Processing files...
+2026-12-05T17:40:33.936539705	Storing files...
+2026-12-05T17:40:56.005103545	Storing chunks of size 20 ...
+2026-12-05T17:50:24.179010229	Identifying Clone Candidates...
+2026-12-05T17:53:08.156916952	Found 39689 candidates
+2026-12-05T17:53:08.160779891	Expanding Candidates...
+2026-12-05T17:54:28.131742791	Summary
+ Network a3eclipse_default  Removed
+a3eclipse_dbconfig
+[17:55:14] done

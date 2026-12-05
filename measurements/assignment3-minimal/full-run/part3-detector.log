@@ -1,0 +1,9 @@
+WARNING: random-uuid already refers to: #'clojure.core/random-uuid in namespace: monger.util, being replaced by: #'monger.util/random-uuid
+2026-12-05T16:37:36.089789123 (Expanding Candidates (resumed after Codespace stop)...)
+#object[com.mongodb.WriteResult 0x3d19d85 "WriteResult{n=0, updateOfExisting=false, upsertedId=null}"]
+2026-12-05T17:39:52.391594779 (Summary)
+#object[com.mongodb.WriteResult 0x3ddeaa5f "WriteResult{n=0, updateOfExisting=false, upsertedId=null}"]
+db contains 162896 files
+db contains 18211863 chunks
+db contains 473 candidates
+db contains 24946 clones

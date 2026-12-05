@@ -106,24 +106,25 @@ The container runs in UTC and the JVM uses that. The task says it can be fixed i
 #### Q: Why didn't you add the indexes the background recommends?
 This branch keeps the detector as provided, so the measured trends answer the questions about the given algorithm. The indexes are on the `assignment3-master` branch, and comparing the two runs shows their effect.
 
-#### Q: What expansion trend do you expect on this branch? (now measured: see 2c)
-Without an index, `get-overlapping-candidates` starts with a `$match` on `instances.fileName` that scans the whole remaining `candidates` collection for every query. So time per consumed candidate should be roughly proportional to the number of remaining candidates: high at the start and decreasing roughly linearly as candidates are consumed.
+#### Q: What expansion trend did you see on this branch, and was it what you expected?
+Expected: without an index, `get-overlapping-candidates` starts with a `$match` on `instances.fileName` that scans the whole remaining `candidates` collection for every query, so time per consumed candidate should fall as candidates are consumed. Observed: per *query* that is probably true, but per *candidate* it stayed flat at about 18 ms, because the early queries each consumed many candidates (huge clones) and the late ones few. Per *clone* it fell from 5.8 s to 0.07 s. See 2c.
 
 ## Submission questions and report: model answers
 
 The report must summarise the collected data and *discuss* why you get these results, including how the implementation, tools and database influence them. Include a sample of the raw data (about the first 100 lines of `monitor-data/samples.csv`).
 
 #### Q: What did your full run measure?
-Full corpus on this branch, CHUNKSIZE 20, sampled every 2 s (details and tables in `assignment3/submission.md`, data in `measurements/assignment3-minimal/full-run/`):
+Full corpus on this branch, CHUNKSIZE 20, sampled every 2 s, 2–5 December 2026 (details and tables in `assignment3/submission.md`, data in `measurements/assignment3-minimal/full-run/`):
 
 | Step | Duration | Result |
 | --- | --- | --- |
 | Storing files | 2 min 14 s | 162 896 files |
 | Storing chunks | 58 min 47 s | 18 211 863 chunks (111.8 per file) |
 | Identifying candidates | 47 min 51 s (2nd attempt) | 586 086 candidates (same as the course author) |
-| Expanding | running; about 2.7 h projected | 580 clones after 40 min |
+| Expanding | 2 h 53 min (resumed once) | 24 963 clones, 53.2 lines and 2.91 instances on average |
+| Total | about 4 h 42 min | same candidates and about the same clones as the course author |
 
-The first attempt at identifying candidates was stopped by the Codespace idle timeout; the run was resumed with `lein run NoRead`, which reuses the stored files and chunks.
+The Codespace idle timeout stopped the run twice. During candidate identification it was resumed with `lein run NoRead` (reuses the stored files and chunks). During expansion (61% done) it was resumed by calling the existing `expander/expand-clones`, which simply continues with the candidates left in the collection; no code change.
 
 #### 1. Can you process the entire Qualitas Corpus? If not, what makes cljDetector fail, and how could you avoid it?
 Expected: with the "beer" expansion it can finish, but it takes many hours (the course author needed about 7.5 h, mostly in expansion). What threatens the run:
@@ -137,7 +138,7 @@ Remedies: indexes on `chunkHash` and `instances.fileName`, parallel expansion wi
 - *minimal:* runs the given algorithm; expect expansion to dominate.
 - *master:* indexes added; expect a shorter expansion step.
 
-*Measured:* reading, chunking and candidate identification completed; expansion consumed 52–64 candidates per second, about 2.7 h in total, so the whole run is about 4.5 h of processing. What actually stopped the first attempt was the Codespace idle timeout during candidate identification, not the algorithm. Candidate identification needed up to about 7.7 GB of RAM in MongoDB and spilled to disk (48 min, twice the author's 20).
+*Measured:* yes, in about 4 h 42 min of processing: files 2 min, chunks 59 min, candidates 48 min, expansion 2 h 53 min (61%). What stopped it, twice, was the Codespace idle timeout, not cljDetector. Candidate identification needed up to about 7.7 GB of RAM in MongoDB and spilled to disk (48 min, twice the author's 20). On eclipse_SDK the indexes (`assignment3-master`) made expansion 4.4 times faster.
 
 #### 2a. Is the time to generate chunks constant, or does it vary with the number of chunks already generated?
 Expected: roughly constant on average, with variation from file to file. Each chunk is computed from its own file only (a map over files), and chunks are appended in batches of 100 with no secondary index, so earlier chunks do not slow down new ones (apart from the `_id` index, a B-tree with O(log n) inserts). Within a file, `chunkify-file` calls `nthrest` from the start of the file for every chunk, so a long file costs more per chunk than a short one. Because files arrive in directory order, the curve should show bumps for systems with large files, not a steady upward trend.
@@ -151,22 +152,31 @@ Candidates are not generated one at a time. A single aggregation groups all chun
 
 #### 2c. Is the time to expand candidates constant, or does it vary with the number of expanded clones or remaining candidates?
 It depends on the remaining candidates, not on the clones already stored, because clones are never queried during expansion.
-- *minimal:* each overlap query scans all remaining candidates, so time per consumed candidate should start high and decrease roughly linearly as candidates are removed. Expansion gets faster as it goes.
+- *minimal:* each overlap query scans all remaining candidates, so a query gets cheaper as candidates are removed. Measured, though, time per consumed candidate stayed flat (about 18 ms) because early queries consume many more candidates each; time per clone fell about 80-fold.
 - *master:* with the index, each query only touches candidates in the same files, so time per candidate should be low and roughly constant.
 
 Each clone also takes several queries (repeat until nothing overlaps), so clones with many instances or long overlap chains cost more.
 
-*Measured (first 40 min):* 19.0 ms per consumed candidate at 586 k remaining, falling to about 14–17 ms at 450–470 k remaining (52.6 → 60–72 per second). MonitorTool's fit: decreasing, linear rather than exponential, with large noise. Time per new clone fell from 4.8 s to about 3 s, because the first clones were very large.
+*Measured:* per consumed candidate roughly flat, 15.7–20.0 ms in every 50 k step from 586 k to 0 remaining (fit: R² 0.008). Per new clone it fell from 5.8 s to 0.07 s, because the first clones were huge (305 candidates each) and the last small (5 each). Explanation: without an index each query scans the remaining candidates, so a query gets about ten times cheaper over the run, but it also consumes fewer candidates per query; the two effects cancel per candidate. Comparison on eclipse_SDK: 2.0 ms per candidate here, 0.45 ms with indexes on master; and 2.0 ms at 40 k candidates against about 18 ms at 586 k shows the cost growing with the collection size.
 
 #### 2d. What is the average clone size? How can it predict progress during expansion?
 Read "Average clone size" and "Candidates consumed per clone" from MonitorTool. A clone of L lines covers about L − CHUNKSIZE + 1 chunk positions, and each position is one candidate, so larger clones consume more candidates. Remaining clones ≈ remaining candidates / candidates consumed per clone, and time left ≈ remaining candidates / current consumption rate (shown as the estimated time left). From the author's numbers: 586 000 candidates for 25 000 clones is about 23 candidates per clone.
 
-*Measured after 40 min of expansion:* 580 clones, average 301 lines (first instance), 2.32 instances per clone, 233 candidates per clone. Early clones are whole duplicated files, so the average will fall; the author ended with about 23 candidates per clone.
+*Measured:* 24 963 clones, 53.2 lines on average (first instance, inclusive), 2.91 instances per clone, 23.5 candidates per clone (author: about 23); largest 5 304 lines. Early clones averaged about 300 lines, so an estimate in clones made early is far too low; an estimate in candidates (time per candidate is flat) predicted 2.7 h after 40 min, actual 2 h 53 min.
 
 #### 2e. What is the average number of chunks per file? How can it predict progress during read, chunkify and candidates?
 Read "Chunks per file" from MonitorTool after the chunk step (the author's numbers give about 18 000 000 / 132 000 ≈ 136). All files are stored before chunking starts, so once the files count is known, expected chunks ≈ files × chunks per file (taken from an earlier run or a subset such as eclipse_SDK), and chunk progress = chunks so far / expected chunks. Candidate identification is one aggregation whose time scales with the number of chunks, so a previous run's chunks-per-second rate for that step predicts its duration.
 
 *Measured:* 111.8 chunks per file (18 211 863 / 162 896); eclipse_SDK alone gives 150.
+
+#### Q: How did you resume the run after the Codespace stopped?
+Everything lives in MongoDB, so nothing in memory was needed. After the stop during candidate identification: `lein run NoRead` (no clear, no read; starts at "Identifying Clone Candidates"). After the stop during expansion: `lein run -m clojure.main -e "(require 'cljdetector.core) (cljdetector.process.expander/expand-clones)"`, because `expand-clones` just loops "take any remaining candidate, expand, remove, store" until the collection is empty. At most the one clone being expanded at the moment of the stop can be incomplete.
+
+#### Q: Why do MonitorTool's counts differ slightly from the final counts?
+MonitorTool uses `estimatedDocumentCount` (collection metadata, instant even for 18 million chunks). After the Codespace's unclean shutdowns the metadata drifted: 473 candidates and 24 946 clones estimated, against 0 and 24 963 with exact `countDocuments`. Exact counts every 2 s would load the database too much.
+
+#### Q: How does your run compare with the master branch?
+Same system (eclipse_SDK), same CHUNKSIZE: the same 39 689 candidates and 2 671 clones; expansion 1 min 20 s here against 18 s with master's two indexes (4.4 times faster); chunks and candidates take about the same time on both, because the `$group` reads every chunk anyway.
 
 ## Future improvements and tricky follow-ups
 
